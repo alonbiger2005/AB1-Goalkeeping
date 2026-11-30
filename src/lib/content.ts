@@ -7,7 +7,10 @@ import { getSetting } from "@/lib/settings";
 /* Public read model. Only published, approved content is returned and
  * "pending" claims are always stripped. */
 
-export type PublicCareerEntry = Omit<CareerEntry, "achievements" | "stats"> & { achievements: Achievement[]; stats: StatItem[] };
+export type CareerMedia = { id: string; kind: string; title: string; url: string | null; embedUrl: string | null; alt: string; credit: string | null };
+export type PublicCareerEntry = Omit<CareerEntry, "achievements" | "stats"> & { achievements: Achievement[]; stats: StatItem[]; media: CareerMedia[] };
+
+const PUBLIC_RIGHTS = ["founder_owned", "licensed", "permission_granted"] as const;
 
 export async function getPublicCareer(): Promise<PublicCareerEntry[]> {
   const rows = await db()
@@ -15,10 +18,18 @@ export async function getPublicCareer(): Promise<PublicCareerEntry[]> {
     .from(schema.careerEntries)
     .where(and(eq(schema.careerEntries.published, true), inArray(schema.careerEntries.verification, ["verified", "founder_provided"])))
     .orderBy(asc(schema.careerEntries.sortOrder));
+  const media = await db()
+    .select()
+    .from(schema.mediaAssets)
+    .where(and(eq(schema.mediaAssets.published, true), inArray(schema.mediaAssets.rights, [...PUBLIC_RIGHTS])))
+    .orderBy(asc(schema.mediaAssets.sortOrder));
   return rows.map((r) => ({
     ...r,
     achievements: (r.achievements ?? []).filter((a) => a.status !== "pending"),
     stats: (r.stats ?? []).filter((s) => !s.pending),
+    media: media
+      .filter((m) => m.careerEntryId === r.id)
+      .map((m) => ({ id: m.id, kind: m.kind, title: m.title, url: m.url, embedUrl: m.embedUrl, alt: m.alt, credit: m.credit })),
   }));
 }
 
@@ -34,7 +45,7 @@ export async function getPublicMedia() {
   return db()
     .select()
     .from(schema.mediaAssets)
-    .where(and(eq(schema.mediaAssets.published, true), inArray(schema.mediaAssets.rights, ["founder_owned", "licensed", "permission_granted"])))
+    .where(and(eq(schema.mediaAssets.published, true), inArray(schema.mediaAssets.rights, [...PUBLIC_RIGHTS])))
     .orderBy(asc(schema.mediaAssets.sortOrder));
 }
 

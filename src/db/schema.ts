@@ -143,6 +143,9 @@ export const mediaAssets = pgTable("media_assets", {
   embedUrl: text("embed_url"), // YouTube/Vimeo/Hudl embed URL
   alt: text("alt").notNull().default(""),
   credit: text("credit"),
+  sourceUrl: text("source_url"), // where the media was found (post, article, video page)
+  /** Optional: show this item inside a playing-career section. */
+  careerEntryId: uuid("career_entry_id").references(() => careerEntries.id, { onDelete: "set null" }),
   rights: mediaRights("rights").notNull().default("pending"),
   published: boolean("published").notNull().default(false),
   sortOrder: integer("sort_order").notNull().default(0),

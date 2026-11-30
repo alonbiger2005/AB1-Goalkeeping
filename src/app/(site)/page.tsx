@@ -149,57 +149,62 @@ export default async function HomePage() {
       </section>
 
       {/* ---------------------------- MEET ALON --------------------------- */}
+      {/* Side by side at every width: photo left, name + bio right. On phones the
+          list and buttons drop below, full width. */}
       <Section id="meet-alon">
-        <div className="grid items-center gap-14 lg:grid-cols-12">
-          <Reveal className="lg:col-span-5">
-            <div className="relative mx-auto w-full max-w-[300px] sm:max-w-sm lg:max-w-none">
-              <div className="absolute -inset-2 -skew-y-2 rounded-2xl bg-volt sm:-inset-3" aria-hidden />
-              <div className="relative overflow-hidden rounded-2xl border border-line bg-paper">
+        <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-start gap-x-5 gap-y-8 sm:gap-x-8 lg:grid-cols-12 lg:items-center lg:gap-x-14 lg:gap-y-0">
+          <Reveal className="lg:col-span-5 lg:row-span-2">
+            <div className="relative">
+              <div className="absolute -inset-1.5 -skew-y-2 rounded-xl bg-volt sm:-inset-3 sm:rounded-2xl" aria-hidden />
+              <div className="relative overflow-hidden rounded-xl border border-line bg-paper sm:rounded-2xl">
                 {profile.portraitImageUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={profile.portraitImageUrl} alt={`${profile.name}, goalkeeper and founder of AB1 Goalkeeping`} className="aspect-square w-full object-cover lg:aspect-[4/5]" />
+                  <img src={profile.portraitImageUrl} alt={`${profile.name}, goalkeeper and founder of AB1 Goalkeeping`} className="aspect-[4/5] w-full object-cover" />
                 ) : (
                   <Image
                     src="/brand/ab1-logo-transparent.webp"
                     alt="AB1 Goalkeeping illustration of Alon Biger making a diving save"
                     width={1208}
                     height={1138}
-                    sizes="(min-width: 1024px) 480px, 300px"
-                    className="aspect-square w-full object-contain p-5 lg:aspect-[4/5] lg:p-8"
+                    sizes="(min-width: 1024px) 480px, 40vw"
+                    className="aspect-[4/5] w-full object-contain p-2 sm:p-6 lg:p-8"
                   />
                 )}
               </div>
             </div>
           </Reveal>
-          <div className="lg:col-span-7">
-            <SectionHeading eyebrow="Meet your coach" title={<>Alon <span className="text-volt">Biger</span></>} />
-            <Reveal>
-              <p className="text-xl leading-relaxed text-white/85">{profile.shortBio}</p>
-              <ul className="mt-8 grid gap-3 sm:grid-cols-2">
-                {[
-                  "Founder of AB1 Goalkeeping",
-                  "NCAA Division III goalkeeper — Maryville College",
-                  "2024 state runner-up goalkeeper — Ravenwood HS",
-                  "Played in Israel and the United States",
-                  "Semi-pro experience with Dream FC (NISA Nation)",
-                  "Soccer & goalkeeper camp coach",
-                ].map((t) => (
-                  <li key={t} className="flex gap-3 text-white/85">
-                    <span className="mt-2 h-1.5 w-3 shrink-0 -skew-x-12 bg-volt" aria-hidden />
-                    {t}
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-10 flex flex-wrap gap-4">
-                <Link href="/about" className="btn btn-primary">
-                  Read Alon&apos;s story
-                </Link>
-                <Link href="/career" className="btn btn-outline">
-                  Playing career
-                </Link>
-              </div>
-            </Reveal>
+          <div className="min-w-0 lg:col-span-7 lg:self-end">
+            <p className="eyebrow mb-2 !text-[0.7rem] sm:mb-3 sm:!text-[0.85rem]">Meet your coach</p>
+            <h2 className="display text-4xl sm:text-6xl md:text-7xl">
+              Alon <span className="text-volt">Biger</span>
+            </h2>
+            <p className="mt-3 text-[0.95rem] leading-relaxed text-white/85 sm:mt-6 sm:text-lg lg:mt-8 lg:text-xl">{profile.shortBio}</p>
           </div>
+          <Reveal className="col-span-2 lg:col-span-7 lg:col-start-6 lg:self-start">
+            <ul className="grid gap-3 sm:grid-cols-2 lg:mt-8">
+              {[
+                "Founder of AB1 Goalkeeping",
+                "NCAA Division III goalkeeper — Maryville College",
+                "2024 state runner-up goalkeeper — Ravenwood HS",
+                "Played in Israel and the United States",
+                "Semi-pro experience with Dream FC (NISA Nation)",
+                "Soccer & goalkeeper camp coach",
+              ].map((t) => (
+                <li key={t} className="flex gap-3 text-white/85">
+                  <span className="mt-2 h-1.5 w-3 shrink-0 -skew-x-12 bg-volt" aria-hidden />
+                  {t}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-8 flex flex-wrap gap-4 lg:mt-10">
+              <Link href="/about" className="btn btn-primary">
+                Read Alon&apos;s story
+              </Link>
+              <Link href="/career" className="btn btn-outline">
+                Playing career
+              </Link>
+            </div>
+          </Reveal>
         </div>
       </Section>
 

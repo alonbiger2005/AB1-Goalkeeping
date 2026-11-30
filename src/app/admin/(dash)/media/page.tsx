@@ -15,7 +15,7 @@ const RIGHTS = [
   ["pending", "Rights not confirmed (hidden)"],
 ] as const;
 
-function MediaForm({ r }: { r?: Row }) {
+function MediaForm({ r, sections }: { r?: Row; sections: { id: string; organization: string }[] }) {
   return (
     <AdminForm action={saveMedia} className="space-y-3" resetOnSuccess={!r}>
       {r && <input type="hidden" name="id" value={r.id} />}
@@ -30,6 +30,16 @@ function MediaForm({ r }: { r?: Row }) {
         <Field label="Category">
           <select name="category" defaultValue={r?.category ?? "playing_career"} className="field">
             {Object.entries(CATEGORY_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+        </Field>
+        <Field label="Career section (optional)">
+          <select name="careerEntryId" defaultValue={r?.careerEntryId ?? ""} className="field">
+            <option value="">— Media page only —</option>
+            {sections.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.organization}
+              </option>
+            ))}
           </select>
         </Field>
         <Field label="Rights">
@@ -53,12 +63,15 @@ function MediaForm({ r }: { r?: Row }) {
 }
 
 export default async function MediaAdmin() {
-  const rows = await db().select().from(schema.mediaAssets).orderBy(asc(schema.mediaAssets.sortOrder));
+  const [rows, sections] = await Promise.all([
+    db().select().from(schema.mediaAssets).orderBy(asc(schema.mediaAssets.sortOrder)),
+    db().select({ id: schema.careerEntries.id, organization: schema.careerEntries.organization }).from(schema.careerEntries).orderBy(asc(schema.careerEntries.sortOrder)),
+  ]);
   return (
     <>
       <PageTitle title="Media" description="Only media you own or have permission to use can be published. Items with unconfirmed rights stay hidden." />
       <div className="grid gap-6 xl:grid-cols-2">
-        <Panel title="Add media"><MediaForm /></Panel>
+        <Panel title="Add media"><MediaForm sections={sections} /></Panel>
         {rows.map((r) => (
           <Panel key={r.id} title={r.title} description={<span className="flex gap-2"><Badge value={r.rights} />{r.published ? <Badge value="confirmed" label="published" /> : <Badge value="none" label="hidden" />}</span>}>
             {r.kind === "image" && r.url && (
@@ -66,7 +79,16 @@ export default async function MediaAdmin() {
               <img src={r.url} alt={r.alt} className="mb-4 max-h-48 rounded-lg object-cover" />
             )}
             {r.kind === "video" && r.url && <p className="mb-3 break-all text-sm"><a href={r.url} target="_blank" rel="noopener noreferrer" className="text-volt underline">{r.url}</a></p>}
-            <MediaForm r={r} />
+            {r.careerEntryId && <p className="mb-2 text-xs text-mute">Shown in: {sections.find((c) => c.id === r.careerEntryId)?.organization}</p>}
+            {r.sourceUrl && (
+              <p className="mb-3 break-all text-xs text-mute">
+                Source:{" "}
+                <a href={r.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline">
+                  {r.sourceUrl}
+                </a>
+              </p>
+            )}
+            <MediaForm r={r} sections={sections} />
             <form action={deleteMedia} className="mt-3">
               <input type="hidden" name="id" value={r.id} />
               <button className="text-xs text-mute hover:text-danger">Delete</button>

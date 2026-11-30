@@ -70,6 +70,7 @@ Online booking stays **closed** until the coach sets a session length and weekly
 | `npm run test:e2e` | Resets the `ab1_e2e` DB, builds, runs Playwright (public pages, a11y, full booking journey) |
 | `npm run db:generate` / `db:migrate` / `db:seed` | Database |
 | `npm run admin:create` | Create or reset an admin account (password hashed with bcrypt) |
+| `npm run media:sync` | Add or link the curated career photos and highlight videos (`scripts/career-media-data.ts`). Idempotent |
 | `python3 -I scripts/prepare-logo.py` | Regenerate brand assets from the approved logo |
 
 ## Documentation

@@ -7,7 +7,13 @@ const PUBLIC = ["/", "/about", "/career", "/coaching", "/training", "/book", "/m
 async function noConsoleErrors(page: Page, path: string) {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  page.on("console", (m) => {
+    if (m.type() !== "error") return;
+    const src = m.location().url || "";
+    // Ignore messages raised inside third-party embeds (e.g. the YouTube player).
+    if (/youtube|ytimg|googlevideo|doubleclick/.test(src) || /Permissions policy violation/.test(m.text())) return;
+    errors.push(m.text());
+  });
   const res = await page.goto(path);
   expect(res?.status(), `${path} status`).toBe(200);
   await page.waitForLoadState("networkidle");
@@ -47,6 +53,22 @@ test.describe("public pages", () => {
     await page.getByRole("navigation", { name: "Mobile" }).getByRole("link", { name: "Training" }).click();
     await expect(page).toHaveURL(/\/training$/);
     await ctx.close();
+  });
+
+  test("career sections show their photos and click-to-play highlight videos", async ({ page }) => {
+    await page.goto("/career");
+    await page.getByRole("tab", { name: /Maryville College/ }).click();
+    const panel = page.locator("#career-panel");
+    await expect(panel.getByRole("heading", { name: "Photos" })).toBeVisible();
+    await expect(panel.getByRole("img", { name: /championship trophy/ })).toBeVisible();
+    await expect(panel.locator("iframe")).toHaveCount(0); // player not loaded until requested
+    await panel.getByRole("button", { name: /Play video/ }).first().click();
+    await expect(panel.locator('iframe[src*="youtube-nocookie.com/embed/Y_Pau4uGvhI"]')).toHaveCount(1);
+    await page.getByRole("tab", { name: /Ravenwood/ }).click();
+    await expect(panel.getByRole("img", { name: /neon goalkeeper kit/ })).toBeVisible();
+    // Graphics made by team accounts stay hidden until rights are confirmed
+    await page.getByRole("tab", { name: /Dream FC/ }).click();
+    await expect(panel.getByRole("img", { name: /signing announcement/ })).toHaveCount(0);
   });
 
   test("contact links are clickable tel/sms/mailto", async ({ page }) => {

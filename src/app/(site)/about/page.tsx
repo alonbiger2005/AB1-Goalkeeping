@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { BookingCta } from "@/components/site/blocks";
+import { VideoEmbed } from "@/components/site/VideoEmbed";
 import { Reveal } from "@/components/ui/Reveal";
 import { PageHero, Section, SectionHeading } from "@/components/ui/Section";
 import { getProfile, getPublicCareer, getPublicMedia } from "@/lib/content";
@@ -92,15 +93,8 @@ export default async function AboutPage() {
             {featuredVideo && (
               <div className="mt-14">
                 <h3 className="display text-4xl">Highlights</h3>
-                <div className="mt-6 aspect-video overflow-hidden rounded-2xl border border-line">
-                  <iframe
-                    src={featuredVideo.embedUrl!}
-                    title={featuredVideo.title}
-                    loading="lazy"
-                    allow="accelerometer; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
-                    className="h-full w-full"
-                  />
+                <div className="mt-6">
+                  <VideoEmbed embedUrl={featuredVideo.embedUrl!} title={featuredVideo.title} />
                 </div>
               </div>
             )}

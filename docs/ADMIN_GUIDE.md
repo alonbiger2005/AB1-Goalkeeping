@@ -49,7 +49,7 @@ If you move or delete a training event directly in Google Calendar, or add somet
   - *Verified*: an official source exists. Add the link and the site shows a "Verified" badge linking to it.
   - *Founder-provided*: true according to you, shown without a badge.
   - *Pending*: hidden from the site. Your unconfirmed items (e.g. "106 saves / 12 shutouts") are stored like this until you confirm them.
-- **Media**: photos (upload or URL) and videos (YouTube/Vimeo/Hudl link). Items with rights *not confirmed* never appear publicly. Your six YouTube highlight videos are already listed, hidden until you confirm the footage rights.
+- **Media**: photos (upload or URL) and videos (YouTube/Vimeo/Hudl link). Pick a **Career section** to show an item inside that stage of the Career timeline (for example Ravenwood or Maryville). Leave it on "Media page only" otherwise. Videos load as a thumbnail with a play button, and YouTube's player loads only when someone presses play. Items with rights *not confirmed* never appear publicly. Your six YouTube highlight videos are already listed, hidden until you confirm the footage rights.
 - **Testimonials**: real quotes only, published only with written permission. Never use a minor's name ("Parent of a U14 goalkeeper" is fine).
 - **Announcement**: a yellow bar across the top of the site, e.g. "Summer camp spots open". Links must start with `/` or `https://`.
 

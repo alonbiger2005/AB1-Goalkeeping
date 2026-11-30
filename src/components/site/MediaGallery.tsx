@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { VideoEmbed } from "./VideoEmbed";
 
 type Item = { id: string; title: string; kind: string; url: string | null; embedUrl: string | null; alt: string; credit: string | null; category: string };
 
@@ -34,9 +35,7 @@ export function MediaGallery({ items, labels }: { items: Item[]; labels: Record<
         {shown.map((m) => (
           <li key={m.id} className="card overflow-hidden">
             {m.kind === "video" && m.embedUrl ? (
-              <div className="aspect-video">
-                <iframe src={m.embedUrl} title={m.title} loading="lazy" allowFullScreen className="h-full w-full" />
-              </div>
+              <VideoEmbed embedUrl={m.embedUrl} title={m.title} />
             ) : m.url ? (
               <button type="button" onClick={() => setOpen(m)} className="block w-full" aria-label={`Open image: ${m.title}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}

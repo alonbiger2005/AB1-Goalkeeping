@@ -478,12 +478,14 @@ export async function saveMedia(_prev: ActionState, fd: FormData): Promise<Actio
       rights,
       published: b(fd, "published") && rights !== "pending",
       sortOrder: Number(s(fd, "sortOrder") || 0),
+      careerEntryId: s(fd, "careerEntryId") ? z.string().uuid().parse(s(fd, "careerEntryId")) : null,
     };
     const id = s(fd, "id");
     if (id) await db().update(schema.mediaAssets).set({ ...values, ...(storagePath ? { storagePath } : {}) }).where(eq(schema.mediaAssets.id, id));
     else await db().insert(schema.mediaAssets).values({ ...values, storagePath });
     revalidatePublic();
     revalidatePath("/admin/media");
+    revalidatePath("/career");
     return { ok: true, message: rights === "pending" && b(fd, "published") ? "Saved — media stays hidden until rights are confirmed." : "Media saved." };
   } catch (e) {
     return fail(e);

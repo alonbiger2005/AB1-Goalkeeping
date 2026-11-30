@@ -29,7 +29,10 @@ Everything below needs Alon. Each item is either an account or credential only h
 ## 3. Photography & media
 
 - [ ] A **professional portrait** and a **hero action photo** you own. The site currently uses the approved logo artwork in their place.
-- [ ] Confirm rights to your **six YouTube highlight videos**, including any third-party footage (NFHS/Hudl, college, club, UAB camp). They're listed in Admin → Media but **hidden** until rights are confirmed.
+- [x] **Six YouTube highlight videos** (your own @alonbiger2005 uploads) are now published and attached to their career sections (Israel, Tennessee Soccer Club, Ravenwood, Maryville, Dream FC; UAB camp on the Media page). If any clip contains third-party broadcast footage you shouldn't use, hide it in Admin → Media.
+- [ ] **"2022 club season highlights"** is filed under Tennessee Soccer Club. Its description doesn't name the team, so confirm or move it in Admin → Media.
+- [x] **Photos from your own Instagram (@alon_biger)** are published in the career sections: Ravenwood (in goal, 2024), Maryville (media day, CCS trophy and celebration, team photo, signing day) and the 2026 tour (Venice, coast). The signing-day photo shows family members, so hide it if they'd prefer.
+- [ ] **Team-made graphics** (Dream FC "Welcome Alon Biger" and Maryville Men's Soccer "Committed") are stored **hidden**. Confirm the teams are fine with it, then set rights and publish in Admin → Media.
 - [ ] Maryville College Athletics photos: ask the sports information office for written permission, or skip them.
 - [ ] Williamson Herald photos (Camden Hall): license them, or skip them.
 - [ ] Training and camp photos: signed parent/guardian releases for every minor shown.
@@ -63,7 +66,7 @@ Everything below needs Alon. Each item is either an account or credential only h
 
 - [ ] **106 saves / 12 shutouts** as a senior. Sources disagree (Maryville bio says 12; NCSA says 11; MaxPreps results show about 7 team clean sheets). Which is right, and what's the source?
 - [ ] All-State, All-Region, "Team of the Year", "District Team of the Season", club "GK of the year". Who awarded them? Any link or certificate? None were found publicly.
-- [ ] **2026 Italy & France tour** (Maryville College, Jul 22 – Aug 4, 2026): did you travel, and which matches did you play? The tour was billed "Italy and France". The Swiss opponent (FC Chiasso U20) was played in Meda, Italy.
+- [x] **2026 Italy & France tour**: your own post ("Bringing some soccer to the football continent 🇮🇹🇫🇷", Aug 14 2026) confirms you traveled, so the section is now published as founder-provided. Add the matches you played if you want them listed.
 - [ ] Dream FC playing record (appearances, clean sheets), and any UPSL play with Nashville Dream FC.
 - [ ] Coaching dates, the camps' names and years, Coach Tico's full name and permission to name him, and any certifications (none are claimed).
 

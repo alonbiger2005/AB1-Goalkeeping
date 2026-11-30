@@ -10,6 +10,7 @@ import { Pool } from "pg";
 import * as schema from "../src/db/schema";
 import { DEFAULT_PROGRAMS } from "../src/lib/pricing";
 import { BIO, CAREER, COACHING, LOCATIONS, MEDIA } from "./seed-data";
+import { syncCareerMedia } from "./sync-career-media";
 
 config({ path: ".env.local" });
 config();
@@ -80,6 +81,7 @@ export async function seed(databaseUrl = process.env.DATABASE_URL!) {
     console.log("· founder profile");
   }
   await pool.end();
+  await syncCareerMedia(databaseUrl);
 }
 
 if (process.argv[1]?.endsWith("seed.ts")) {
