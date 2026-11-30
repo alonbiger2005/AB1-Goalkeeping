@@ -5,7 +5,7 @@ import { BookingCta } from "@/components/site/blocks";
 import { VideoEmbed } from "@/components/site/VideoEmbed";
 import { Reveal } from "@/components/ui/Reveal";
 import { PageHero, Section, SectionHeading } from "@/components/ui/Section";
-import { getProfile, getPublicCareer, getPublicMedia } from "@/lib/content";
+import { getProfile, getPublicCareer, recentHighlightVideos } from "@/lib/content";
 
 export const revalidate = 300;
 export const metadata: Metadata = {
@@ -25,8 +25,8 @@ const FACTS = [
 ];
 
 export default async function AboutPage() {
-  const [profile, career, media] = await Promise.all([getProfile(), getPublicCareer(), getPublicMedia()]);
-  const featuredVideo = media.find((m) => m.kind === "video" && m.embedUrl);
+  const [profile, career] = await Promise.all([getProfile(), getPublicCareer()]);
+  const highlights = recentHighlightVideos(career, 2);
   return (
     <>
       <PageHero
@@ -90,11 +90,16 @@ export default async function AboutPage() {
               ))}
             </ol>
 
-            {featuredVideo && (
+            {highlights.length > 0 && (
               <div className="mt-14">
                 <h3 className="display text-4xl">Highlights</h3>
-                <div className="mt-6">
-                  <VideoEmbed embedUrl={featuredVideo.embedUrl!} title={featuredVideo.title} />
+                <div className={`mt-6 grid gap-6 ${highlights.length > 1 ? "md:grid-cols-2" : ""}`}>
+                  {highlights.map((v) => (
+                    <figure key={v.id}>
+                      <VideoEmbed embedUrl={v.embedUrl!} title={v.title} />
+                      <figcaption className="mt-2 text-sm text-white/70">{v.title}</figcaption>
+                    </figure>
+                  ))}
                 </div>
               </div>
             )}

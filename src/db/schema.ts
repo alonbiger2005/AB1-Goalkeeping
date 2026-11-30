@@ -52,6 +52,7 @@ export const mediaRights = pgEnum("media_rights", [
   "licensed",
   "permission_granted",
   "pending", // never shown publicly
+  "founder_approved", // third-party photo (e.g. newspaper, team account) published at the founder's request, credited to its source
 ]);
 
 export const mediaCategory = pgEnum("media_category", [

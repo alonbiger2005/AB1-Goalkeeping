@@ -23,15 +23,7 @@ type Entry = {
     sourceUrl?: string;
   }[];
   sources: { label: string; url: string }[];
-  media: {
-    id: string;
-    kind: string;
-    title: string;
-    url: string | null;
-    embedUrl: string | null;
-    alt: string;
-    credit: string | null;
-  }[];
+  media: { id: string; kind: string; title: string; url: string | null; embedUrl: string | null; alt: string; credit: string | null; sourceUrl: string | null }[];
 };
 
 /** Interactive timeline: rail of stages + detail panel; deep-linkable via #id. */
@@ -266,6 +258,7 @@ export function CareerTimeline({ entries }: { entries: Entry[] }) {
                           </li>
                         ))}
                     </ul>
+                    <PhotoCredits media={entry.media.filter((m) => m.kind === "image" && m.url)} />
                   </div>
                 )}
 
@@ -364,5 +357,29 @@ export function CareerTimeline({ entries }: { entries: Entry[] }) {
         )}
       </dialog>
     </div>
+  );
+}
+
+/** Credit every photo source shown in a section (required for third-party photos). */
+function PhotoCredits({ media }: { media: { credit: string | null; sourceUrl: string | null }[] }) {
+  const credits = new Map<string, string | null>();
+  for (const m of media) if (m.credit && !credits.has(m.credit)) credits.set(m.credit, m.sourceUrl);
+  if (!credits.size) return null;
+  return (
+    <p className="mt-3 text-xs text-mute">
+      Photos:{" "}
+      {[...credits].map(([credit, url], i) => (
+        <span key={credit}>
+          {i > 0 && " · "}
+          {url ? (
+            <a href={url} target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:text-white hover:underline">
+              {credit}
+            </a>
+          ) : (
+            credit
+          )}
+        </span>
+      ))}
+    </p>
   );
 }

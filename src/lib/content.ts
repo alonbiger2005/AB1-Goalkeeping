@@ -7,10 +7,10 @@ import { getSetting } from "@/lib/settings";
 /* Public read model. Only published, approved content is returned and
  * "pending" claims are always stripped. */
 
-export type CareerMedia = { id: string; kind: string; title: string; url: string | null; embedUrl: string | null; alt: string; credit: string | null };
+export type CareerMedia = { id: string; kind: string; title: string; url: string | null; embedUrl: string | null; alt: string; credit: string | null; sourceUrl: string | null };
 export type PublicCareerEntry = Omit<CareerEntry, "achievements" | "stats"> & { achievements: Achievement[]; stats: StatItem[]; media: CareerMedia[] };
 
-const PUBLIC_RIGHTS = ["founder_owned", "licensed", "permission_granted"] as const;
+const PUBLIC_RIGHTS = ["founder_owned", "licensed", "permission_granted", "founder_approved"] as const;
 
 export async function getPublicCareer(): Promise<PublicCareerEntry[]> {
   const rows = await db()
@@ -29,7 +29,7 @@ export async function getPublicCareer(): Promise<PublicCareerEntry[]> {
     stats: (r.stats ?? []).filter((s) => !s.pending),
     media: media
       .filter((m) => m.careerEntryId === r.id)
-      .map((m) => ({ id: m.id, kind: m.kind, title: m.title, url: m.url, embedUrl: m.embedUrl, alt: m.alt, credit: m.credit })),
+      .map((m) => ({ id: m.id, kind: m.kind, title: m.title, url: m.url, embedUrl: m.embedUrl, alt: m.alt, credit: m.credit, sourceUrl: m.sourceUrl })),
   }));
 }
 
@@ -82,4 +82,18 @@ export const CATEGORY_LABELS: Record<string, string> = {
 
 export function smsHref(phoneE164: string) {
   return `sms:${phoneE164}`;
+}
+
+/**
+ * The most recent highlight videos: taken from the latest career stages first
+ * (e.g. Maryville & Dream FC, then Ravenwood), without duplicates.
+ */
+export function recentHighlightVideos(career: PublicCareerEntry[], count = 2): CareerMedia[] {
+  const out: CareerMedia[] = [];
+  for (const entry of [...career].reverse()) {
+    for (const m of entry.media) {
+      if (m.kind === "video" && m.embedUrl && !out.some((o) => o.embedUrl === m.embedUrl)) out.push(m);
+    }
+  }
+  return out.slice(0, count);
 }

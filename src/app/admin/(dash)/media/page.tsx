@@ -12,6 +12,7 @@ const RIGHTS = [
   ["founder_owned", "I own this (taken by me / my family)"],
   ["permission_granted", "Owner gave written permission"],
   ["licensed", "Licensed"],
+  ["founder_approved", "Third-party photo — published at my request (credited)"],
   ["pending", "Rights not confirmed (hidden)"],
 ] as const;
 

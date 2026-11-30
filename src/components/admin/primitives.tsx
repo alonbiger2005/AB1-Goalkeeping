@@ -59,6 +59,7 @@ const BADGE: Record<string, string> = {
   founder_owned: "bg-ok/15 text-ok",
   licensed: "bg-ok/15 text-ok",
   permission_granted: "bg-ok/15 text-ok",
+  founder_approved: "bg-sky-400/15 text-sky-300",
   new: "bg-warn/15 text-warn",
   replied: "bg-ok/15 text-ok",
   archived: "bg-white/5 text-mute",

@@ -66,9 +66,24 @@ test.describe("public pages", () => {
     await expect(panel.locator('iframe[src*="youtube-nocookie.com/embed/Y_Pau4uGvhI"]')).toHaveCount(1);
     await page.getByRole("tab", { name: /Ravenwood/ }).click();
     await expect(panel.getByRole("img", { name: /neon goalkeeper kit/ })).toBeVisible();
-    // Graphics made by team accounts stay hidden until rights are confirmed
+    await expect(panel.getByRole("img", { name: /catching a high ball/ })).toBeVisible();
+    await expect(panel.getByRole("link", { name: "Williamson Herald", exact: true })).toHaveAttribute("href", /williamsonherald\.com/);
     await page.getByRole("tab", { name: /Dream FC/ }).click();
-    await expect(panel.getByRole("img", { name: /signing announcement/ })).toHaveCount(0);
+    await expect(panel.getByRole("img", { name: /white Dream FC goalkeeper jersey/ })).toBeVisible();
+    await page.getByRole("tab", { name: /Tennessee Soccer Club/ }).click();
+    await expect(panel.getByRole("img", { name: /yellow No\. 1/ })).toBeVisible();
+    // Removed at the founder's request; team graphic still awaiting approval stays hidden
+    await expect(page.getByRole("tab", { name: /International Tour/ })).toHaveCount(0);
+    await page.getByRole("tab", { name: /Maryville College/ }).click();
+    await expect(panel.getByRole("img", { name: /commitment graphic/ })).toHaveCount(0);
+  });
+
+  test("About highlights show the two most recent videos", async ({ page }) => {
+    await page.goto("/about");
+    const plays = page.getByRole("button", { name: /Play video/ });
+    await expect(plays).toHaveCount(2);
+    await expect(plays.nth(0)).toHaveAccessibleName(/Maryville College & Dream FC/);
+    await expect(plays.nth(1)).toHaveAccessibleName(/Ravenwood/);
   });
 
   test("contact links are clickable tel/sms/mailto", async ({ page }) => {

@@ -24,6 +24,8 @@ export function VideoEmbed({ embedUrl, title }: { embedUrl: string; title: strin
           loading="lazy"
           allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
           allowFullScreen
+          // YouTube refuses to play embeds without a referrer (player error 153).
+          referrerPolicy="strict-origin-when-cross-origin"
           className="h-full w-full"
         />
       </div>

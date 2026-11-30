@@ -1,0 +1,1 @@
+ALTER TYPE "public"."media_rights" ADD VALUE 'founder_approved';

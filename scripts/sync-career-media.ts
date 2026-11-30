@@ -7,11 +7,11 @@
  *   npm run media:sync
  */
 import { config } from "dotenv";
-import { and, eq, isNull, or } from "drizzle-orm";
+import { and, eq, inArray, isNull, like, or } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as schema from "../src/db/schema";
-import { CAREER_MEDIA, TOUR_UPDATE, youtubeEmbed } from "./career-media-data";
+import { CAREER_MEDIA, HIDDEN_SECTIONS, REMOVED_MEDIA_URLS, youtubeEmbed } from "./career-media-data";
 
 config({ path: ".env.local" });
 config();
@@ -21,18 +21,16 @@ export async function syncCareerMedia(databaseUrl = process.env.DATABASE_URL!) {
   const pool = new Pool({ connectionString: databaseUrl, ssl: local ? undefined : { rejectUnauthorized: false } });
   const db = drizzle(pool, { schema });
 
-  // Publish the 2026 tour section (founder-confirmed via his own post).
-  await db
-    .update(schema.careerEntries)
-    .set({ ...TOUR_UPDATE.values, updatedAt: new Date() })
-    .where(and(eq(schema.careerEntries.organization, TOUR_UPDATE.organization), eq(schema.careerEntries.verification, "pending")));
+  // Sections removed from the site at the founder's request (kept, unpublished).
+  for (const prefix of HIDDEN_SECTIONS) {
+    await db.update(schema.careerEntries).set({ published: false, updatedAt: new Date() }).where(like(schema.careerEntries.organization, `${prefix}%`));
+  }
+  if (REMOVED_MEDIA_URLS.length) await db.delete(schema.mediaAssets).where(inArray(schema.mediaAssets.url, REMOVED_MEDIA_URLS));
 
   const entries = await db.select().from(schema.careerEntries);
   const sectionId = (name: string) => {
     if (!name) return null;
-    // The tour entry is renamed above, so match it by prefix.
-    const match = name.startsWith("International Tour") ? entries.find((e) => e.organization.startsWith("International Tour")) : entries.find((e) => e.organization === name);
-    return match?.id ?? null;
+    return entries.find((e) => e.organization === name)?.id ?? null;
   };
 
   let added = 0;
@@ -77,7 +75,19 @@ export async function syncCareerMedia(databaseUrl = process.env.DATABASE_URL!) {
       added++;
     }
   }
-  console.log(`Career media synced: ${added} added, ${updated} updated.`);
+  // Remove stale links: a curated URL attached to a section it no longer belongs to.
+  let relinked = 0;
+  for (const url of new Set(CAREER_MEDIA.map((m) => m.url))) {
+    const allowed = new Set(CAREER_MEDIA.filter((m) => m.url === url).map((m) => sectionId(m.section)));
+    const rows = await db.select().from(schema.mediaAssets).where(eq(schema.mediaAssets.url, url));
+    for (const r of rows) {
+      if (!allowed.has(r.careerEntryId)) {
+        await db.delete(schema.mediaAssets).where(eq(schema.mediaAssets.id, r.id));
+        relinked++;
+      }
+    }
+  }
+  console.log(`Career media synced: ${added} added, ${updated} updated, ${relinked} stale link(s) removed.`);
   await pool.end();
 }
 

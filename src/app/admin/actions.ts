@@ -454,7 +454,7 @@ export async function saveMedia(_prev: ActionState, fd: FormData): Promise<Actio
   try {
     const kind = z.enum(["image", "video"]).parse(s(fd, "kind"));
     const category = z.enum(["playing_career", "highlights", "private_training", "camps", "international"]).parse(s(fd, "category"));
-    const rights = z.enum(["founder_owned", "licensed", "permission_granted", "pending"]).parse(s(fd, "rights"));
+    const rights = z.enum(["founder_owned", "licensed", "permission_granted", "founder_approved", "pending"]).parse(s(fd, "rights"));
     let url = s(fd, "url") || null;
     let storagePath: string | null = null;
     const file = fd.get("file");

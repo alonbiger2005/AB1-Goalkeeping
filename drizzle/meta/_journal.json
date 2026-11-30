@@ -29,6 +29,13 @@
       "when": 1796070961892,
       "tag": "0003_media_career_link",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796072241752,
+      "tag": "0004_media_rights_founder_approved",
+      "breakpoints": true
     }
   ]
 }
