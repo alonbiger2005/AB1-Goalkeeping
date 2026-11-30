@@ -33,7 +33,7 @@ Everything below needs Alon. Each item is either an account or credential only h
 - [x] **"2022 club season highlights"** is filed under Israel: the video cover shows the Israeli club kit (Delek sponsor).
 - [x] **Photos from your own Instagram (@alon_biger)** are published in the career sections: Ravenwood (in goal, 2024), Maryville (media day, CCS trophy and celebration, team photo, signing day) and the 2026 tour (Venice, coast). The signing-day photo shows family members, so hide it if they'd prefer.
 - [x] **Third-party photos published at your request**: six Williamson Herald photos (Ravenwood) and three Dream FC images (homepage keeper photo, "Welcome Alon Biger" graphic, 2025 team poster). Each is credited and linked to its source and marked "Third-party photo — published at my request" in Admin → Media. The copyright still belongs to the newspaper or team. Asking the Herald's sports desk for written permission, or buying a print/licence, is recommended, and they can be hidden instantly if anyone objects.
-- [ ] Confirm the Dream FC homepage photo (keeper in white, headband) is you.
+- [x] Dream FC homepage photo (keeper in white, headband) confirmed as Alon.
 - [ ] Maryville Men's Soccer "Committed" graphic is still **hidden**. Publish it in Admin → Media if you'd like it shown.
 - [ ] Maryville College Athletics photos: ask the sports information office for written permission, or skip them.
 - [ ] Williamson Herald photos (Camden Hall): license them, or skip them.

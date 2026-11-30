@@ -230,3 +230,16 @@ body {
     transform: none;
   }
 }
+
+/* Tailwind v4 no longer gives buttons a pointer cursor; restore it so every
+   tab, filter and button reads as clickable. */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"],
+  summary,
+  label:has(> input[type="radio"]),
+  label:has(> input[type="checkbox"]) {
+    cursor: pointer;
+  }
+}

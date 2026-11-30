@@ -1,6 +1,11 @@
 "use client";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
 import { VerifiedBadge } from "@/components/ui/Section";
 import { VideoEmbed } from "./VideoEmbed";
 
@@ -23,7 +28,16 @@ type Entry = {
     sourceUrl?: string;
   }[];
   sources: { label: string; url: string }[];
-  media: { id: string; kind: string; title: string; url: string | null; embedUrl: string | null; alt: string; credit: string | null; sourceUrl: string | null }[];
+  media: {
+    id: string;
+    kind: string;
+    title: string;
+    url: string | null;
+    embedUrl: string | null;
+    alt: string;
+    credit: string | null;
+    sourceUrl: string | null;
+  }[];
 };
 
 /** Interactive timeline: rail of stages + detail panel; deep-linkable via #id. */
@@ -54,67 +68,138 @@ export function CareerTimeline({ entries }: { entries: Entry[] }) {
     window.addEventListener("hashchange", fromHash);
     return () => window.removeEventListener("hashchange", fromHash);
   }, [entries]);
+  const railRef = useRef<HTMLOListElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const rail = railRef.current;
+    const tab = rail?.querySelector<HTMLElement>(`[data-stage="${active}"]`);
+    if (!rail || !tab || rail.scrollWidth <= rail.clientWidth) return;
+    const left = tab.offsetLeft - (rail.clientWidth - tab.offsetWidth) / 2;
+    rail.scrollTo({ left: Math.max(0, left), behavior: "smooth" });
+  }, [active]);
   const entry = entries.find((e) => e.id === active) ?? entries[0];
   if (!entry)
     return <p className="text-white/70">Career details are coming soon.</p>;
   const idx = entries.indexOf(entry);
 
+  /** Select a stage, keep its tab visible in the rail, and bring the panel into view when needed. */
+  const select = (
+    i: number,
+    opts: { focusTab?: boolean; revealPanel?: boolean } = {},
+  ) => {
+    const target = entries[(i + entries.length) % entries.length];
+    if (!target) return;
+    setActive(target.id);
+    history.replaceState(null, "", `#${target.id}`);
+    requestAnimationFrame(() => {
+      const tab = railRef.current?.querySelector<HTMLButtonElement>(
+        `[data-stage="${target.id}"]`,
+      );
+      tab?.scrollIntoView({
+        block: "nearest",
+        inline: "center",
+        behavior: "smooth",
+      });
+      if (opts.focusTab) tab?.focus({ preventScroll: true });
+      const panel = panelRef.current;
+      if (opts.revealPanel && panel) {
+        const top = panel.getBoundingClientRect().top;
+        // Only scroll when the start of the new panel isn't comfortably on screen.
+        if (top < 72 || top > window.innerHeight * 0.6)
+          panel.scrollIntoView({ block: "start", behavior: "smooth" });
+      }
+    });
+  };
+  const onRailKey = (ev: ReactKeyboardEvent) => {
+    const keys: Record<string, number> = {
+      ArrowRight: idx + 1,
+      ArrowDown: idx + 1,
+      ArrowLeft: idx - 1,
+      ArrowUp: idx - 1,
+      Home: 0,
+      End: entries.length - 1,
+    };
+    if (!(ev.key in keys)) return;
+    ev.preventDefault();
+    select(keys[ev.key], { focusTab: true });
+  };
+
   return (
     <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
       <div className="min-w-0 lg:col-span-4">
-        <ol
-          className="relative flex gap-3 overflow-x-auto pb-3 lg:flex-col lg:gap-0 lg:overflow-visible lg:border-l-2 lg:border-line lg:pb-0"
-          role="tablist"
-          aria-label="Career stages"
+        <p
+          className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-mute lg:hidden"
+          aria-hidden
         >
-          {entries.map((e) => {
-            const on = e.id === entry.id;
-            return (
-              <li
-                key={e.id}
-                id={e.id}
-                role="presentation"
-                className="shrink-0 scroll-mt-28 lg:relative lg:pl-8"
-              >
-                <span
-                  className={`absolute -left-[9px] top-6 hidden h-4 w-4 rotate-45 border-2 transition-colors lg:block ${on ? "border-volt bg-volt" : "border-line bg-ink"}`}
-                  aria-hidden
-                />
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={on}
-                  aria-controls="career-panel"
-                  onClick={() => {
-                    setActive(e.id);
-                    history.replaceState(null, "", `#${e.id}`);
-                  }}
-                  className={`w-60 rounded-xl border px-5 py-4 text-left transition-colors lg:w-full lg:border-transparent ${
-                    on
-                      ? "border-volt bg-coal lg:border-line"
-                      : "border-line hover:bg-coal/60"
-                  }`}
+          Tap a stage · swipe for more <span className="text-volt">→</span>
+        </p>
+        <div className="relative -mx-4 sm:mx-0">
+          <ol
+            ref={railRef}
+            onKeyDown={onRailKey}
+            className="relative flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-3 [scrollbar-width:thin] sm:px-0 lg:snap-none lg:flex-col lg:gap-0 lg:overflow-visible lg:border-l-2 lg:border-line lg:px-0 lg:pb-0"
+            role="tablist"
+            aria-label="Career stages"
+          >
+            {entries.map((e) => {
+              const on = e.id === entry.id;
+              return (
+                <li
+                  key={e.id}
+                  id={e.id}
+                  role="presentation"
+                  className="shrink-0 snap-center scroll-mt-28 lg:relative lg:pl-8"
                 >
-                  <span className="block font-display text-xs font-bold uppercase tracking-widest text-mute">
-                    {e.periodLabel}
-                  </span>
                   <span
-                    className={`display mt-1 block text-2xl ${on ? "text-volt" : ""}`}
+                    className={`absolute -left-[9px] top-6 hidden h-4 w-4 rotate-45 border-2 transition-colors lg:block ${on ? "border-volt bg-volt" : "border-line bg-ink"}`}
+                    aria-hidden
+                  />
+                  <button
+                    type="button"
+                    role="tab"
+                    data-stage={e.id}
+                    aria-selected={on}
+                    aria-controls="career-panel"
+                    tabIndex={on ? 0 : -1}
+                    onClick={() =>
+                      select(entries.indexOf(e), {
+                        revealPanel: window.matchMedia("(max-width: 1023px)")
+                          .matches,
+                      })
+                    }
+                    className={`group w-56 cursor-pointer rounded-xl border px-5 py-4 text-left transition-[background-color,border-color,transform] active:scale-[0.98] sm:w-60 lg:w-full ${
+                      on
+                        ? "border-volt bg-coal shadow-[inset_3px_0_0_0_var(--color-volt)] lg:border-line"
+                        : "border-line hover:border-white/40 hover:bg-coal/70 lg:border-transparent"
+                    }`}
                   >
-                    {e.organization}
-                  </span>
-                  <span className="mt-0.5 block text-sm text-white/60">
-                    {e.country}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ol>
+                    <span className="block font-display text-xs font-bold uppercase tracking-widest text-mute">
+                      {e.periodLabel}
+                    </span>
+                    <span
+                      className={`display mt-1 block text-2xl transition-colors ${on ? "text-volt" : "group-hover:text-volt"}`}
+                    >
+                      {e.organization}
+                    </span>
+                    <span className="mt-0.5 block text-sm text-white/60">
+                      {e.country}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+          {/* edge fades hint that the rail scrolls sideways on phones */}
+          <span
+            className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-ink to-transparent lg:hidden"
+            aria-hidden
+          />
+        </div>
       </div>
 
       <div
-        className="min-w-0 lg:col-span-8"
+        ref={panelRef}
+        className="min-w-0 scroll-mt-24 lg:col-span-8"
         id="career-panel"
         role="tabpanel"
         aria-live="polite"
@@ -258,7 +343,11 @@ export function CareerTimeline({ entries }: { entries: Entry[] }) {
                           </li>
                         ))}
                     </ul>
-                    <PhotoCredits media={entry.media.filter((m) => m.kind === "image" && m.url)} />
+                    <PhotoCredits
+                      media={entry.media.filter(
+                        (m) => m.kind === "image" && m.url,
+                      )}
+                    />
                   </div>
                 )}
 
@@ -277,7 +366,10 @@ export function CareerTimeline({ entries }: { entries: Entry[] }) {
                         .filter((m) => m.kind === "video" && m.embedUrl)
                         .map((m) => (
                           <figure key={m.id}>
-                            <VideoEmbed embedUrl={m.embedUrl!} title={m.title} />
+                            <VideoEmbed
+                              embedUrl={m.embedUrl!}
+                              title={m.title}
+                            />
                             <figcaption className="mt-2 text-sm text-white/70">
                               {m.title}
                             </figcaption>
@@ -307,23 +399,40 @@ export function CareerTimeline({ entries }: { entries: Entry[] }) {
                   </div>
                 )}
               </div>
-              <footer className="flex justify-between border-t border-line p-4">
-                <button
-                  type="button"
-                  className="btn btn-outline !min-h-10 !text-sm"
-                  disabled={idx === 0}
-                  onClick={() => setActive(entries[idx - 1].id)}
-                >
-                  ← Previous
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-outline !min-h-10 !text-sm"
-                  disabled={idx === entries.length - 1}
-                  onClick={() => setActive(entries[idx + 1].id)}
-                >
-                  Next →
-                </button>
+              {/* Named Previous/Next: say where they go, and bring the new stage's top into view. */}
+              <footer className="grid grid-cols-2 gap-3 border-t border-line p-4">
+                {idx > 0 ? (
+                  <button
+                    type="button"
+                    className="group flex min-h-14 cursor-pointer flex-col items-start justify-center rounded-lg border border-line px-4 py-2 text-left transition-colors hover:border-volt"
+                    onClick={() => select(idx - 1, { revealPanel: true })}
+                  >
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-mute">
+                      ← Previous
+                    </span>
+                    <span className="display text-lg leading-tight group-hover:text-volt">
+                      {entries[idx - 1].organization}
+                    </span>
+                  </button>
+                ) : (
+                  <span />
+                )}
+                {idx < entries.length - 1 ? (
+                  <button
+                    type="button"
+                    className="group col-start-2 flex min-h-14 cursor-pointer flex-col items-end justify-center rounded-lg border border-line px-4 py-2 text-right transition-colors hover:border-volt"
+                    onClick={() => select(idx + 1, { revealPanel: true })}
+                  >
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-mute">
+                      Next →
+                    </span>
+                    <span className="display text-lg leading-tight group-hover:text-volt">
+                      {entries[idx + 1].organization}
+                    </span>
+                  </button>
+                ) : (
+                  <span />
+                )}
               </footer>
             </motion.article>
           </AnimatePresence>
@@ -361,9 +470,14 @@ export function CareerTimeline({ entries }: { entries: Entry[] }) {
 }
 
 /** Credit every photo source shown in a section (required for third-party photos). */
-function PhotoCredits({ media }: { media: { credit: string | null; sourceUrl: string | null }[] }) {
+function PhotoCredits({
+  media,
+}: {
+  media: { credit: string | null; sourceUrl: string | null }[];
+}) {
   const credits = new Map<string, string | null>();
-  for (const m of media) if (m.credit && !credits.has(m.credit)) credits.set(m.credit, m.sourceUrl);
+  for (const m of media)
+    if (m.credit && !credits.has(m.credit)) credits.set(m.credit, m.sourceUrl);
   if (!credits.size) return null;
   return (
     <p className="mt-3 text-xs text-mute">
@@ -372,7 +486,12 @@ function PhotoCredits({ media }: { media: { credit: string | null; sourceUrl: st
         <span key={credit}>
           {i > 0 && " · "}
           {url ? (
-            <a href={url} target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:text-white hover:underline">
+            <a
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline-offset-2 hover:text-white hover:underline"
+            >
               {credit}
             </a>
           ) : (

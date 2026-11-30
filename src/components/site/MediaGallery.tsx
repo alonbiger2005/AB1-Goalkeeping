@@ -24,6 +24,7 @@ export function MediaGallery({ items, labels }: { items: Item[]; labels: Record<
             key={c}
             type="button"
             aria-pressed={cat === c}
+            data-filter={c}
             onClick={() => setCat(c)}
             className={`rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${cat === c ? "border-volt bg-volt text-ink" : "border-line text-white/80 hover:border-white"}`}
           >
@@ -33,7 +34,7 @@ export function MediaGallery({ items, labels }: { items: Item[]; labels: Record<
       </div>
       <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {shown.map((m) => (
-          <li key={m.id} className="card overflow-hidden">
+          <li key={m.id} className="card overflow-hidden" data-category={m.category}>
             {m.kind === "video" && m.embedUrl ? (
               <VideoEmbed embedUrl={m.embedUrl} title={m.title} />
             ) : m.url ? (

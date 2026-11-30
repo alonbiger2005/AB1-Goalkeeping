@@ -78,6 +78,39 @@ test.describe("public pages", () => {
     await expect(panel.getByRole("img", { name: /commitment graphic/ })).toHaveCount(0);
   });
 
+  test("career tabs: named Next/Previous, arrow keys, active tab visible on phones", async ({ page, browser }) => {
+    await page.goto("/career");
+    await page.getByRole("tab", { name: /Youth Soccer/ }).click();
+    const panel = page.locator("#career-panel");
+    const next = panel.getByRole("button", { name: /Next.*Tennessee Soccer Club/ });
+    await next.click();
+    await expect(panel.getByRole("heading", { level: 2 })).toHaveText(/Tennessee Soccer Club/i);
+    // New stage starts on screen (not left at the bottom of a long panel)
+    await expect.poll(async () => panel.evaluate((el) => Math.round(el.getBoundingClientRect().top))).toBeLessThan(200);
+    await page.getByRole("tab", { selected: true }).focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(panel.getByRole("heading", { level: 2 })).toHaveText(/Ravenwood/i);
+    await expect(page.getByRole("tab", { selected: true })).toBeFocused();
+
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const m = await ctx.newPage();
+    await m.goto("/career");
+    const active = m.getByRole("tab", { selected: true });
+    await expect.poll(async () => active.evaluate((el) => { const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; })).toBe(true);
+    await m.getByRole("tab", { name: /Dream FC/ }).tap();
+    await expect(m.locator("#career-panel").getByRole("heading", { level: 2 })).toHaveText(/Dream FC/i);
+    await ctx.close();
+  });
+
+  test("media filters narrow the gallery", async ({ page }) => {
+    await page.goto("/media");
+    const items = page.locator("li[data-category]");
+    const all = await items.count();
+    await page.getByRole("button", { name: "Goalkeeper Highlights" }).click();
+    await expect.poll(async () => items.count()).toBeLessThan(all);
+    await expect(page.getByRole("button", { name: "Goalkeeper Highlights" })).toHaveAttribute("aria-pressed", "true");
+  });
+
   test("About highlights show the two most recent videos", async ({ page }) => {
     await page.goto("/about");
     const plays = page.getByRole("button", { name: /Play video/ });
