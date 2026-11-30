@@ -1,0 +1,1241 @@
+[
+  {
+    "id": "P1",
+    "category": "personal",
+    "claim": "Birthplace",
+    "value": "Kfar Saba, Israel",
+    "status": "verified",
+    "publication": "publish",
+    "sources": [
+      {
+        "label": "Maryville College bio (official)",
+        "url": "https://mcscots.com/sports/mens-soccer/roster/alon-biger/6503"
+      }
+    ],
+    "notes": "Bio: 'Born: Alon Avraham Biger in Kfar Saba, Israel.'"
+  },
+  {
+    "id": "P2",
+    "category": "personal",
+    "claim": "Full legal name",
+    "value": "Alon Avraham Biger",
+    "status": "verified",
+    "publication": "hold_for_founder",
+    "sources": [
+      {
+        "label": "Maryville College bio (official)",
+        "url": "https://mcscots.com/sports/mens-soccer/roster/alon-biger/6503"
+      }
+    ],
+    "notes": "Use 'Alon Biger' unless the founder prefers the middle name."
+  },
+  {
+    "id": "P3",
+    "category": "personal",
+    "claim": "Parents' names",
+    "value": "Orli and Ido Biger",
+    "status": "verified",
+    "publication": "do_not_publish",
+    "sources": [
+      {
+        "label": "Maryville College bio (official)",
+        "url": "https://mcscots.com/sports/mens-soccer/roster/alon-biger/6503"
+      }
+    ],
+    "notes": "Private family information printed on the Maryville bio. Needs explicit approval."
+  },
+  {
+    "id": "P4",
+    "category": "personal",
+    "claim": "Siblings and father's sports background",
+    "value": "Siblings Hadar (sister) and Tomer (brother); father Ido played professional basketball",
+    "status": "verified",
+    "publication": "do_not_publish",
+    "sources": [
+      {
+        "label": "Maryville College bio (official)",
+        "url": "https://mcscots.com/sports/mens-soccer/roster/alon-biger/6503"
+      }
+    ],
+    "notes": "Private family information. Brother Tomer is a Ravenwood GK (class of 2028) with his own NCSA profile; do not mix records."
+  },
+  {
+    "id": "P5",
+    "category": "personal",
+    "claim": "Birth year",
+    "value": "c. 2005",
+    "status": "founder_provided",
+    "publication": "hold_for_founder",
+    "sources": [
+      {
+        "label": "YouTube channel @alonbiger2005",
+        "url": "https://www.youtube.com/@alonbiger2005"
+      }
+    ],
+    "notes": "Not published anywhere. Consistent with the '2005/2006' team and the @alonbiger2005 handle."
+  },
+  {
+    "id": "P6",
+    "category": "personal",
+    "claim": "Hometown",
+    "value": "Brentwood, Tenn.",
+    "status": "verified",
+    "publication": "publish",
+    "sources": [
+      {
+        "label": "Maryville College bio (official)",
+        "url": "https://mcscots.com/sports/mens-soccer/roster/alon-biger/6503"
+      },
+      {
+        "label": "Maryville 2026 roster",
+        "url": "https://mcscots.com/sports/mens-soccer/roster/2026"
+      }
+    ],
+    "notes": ""
+  },
+  {
+    "id": "P7",
+    "category": "personal",
+    "claim": "Instagram handle",
+    "value": "@alon_biger",
+    "status": "not_found",
+    "publication": "hold_for_founder",
+    "sources": [
+      {
+        "label": "Instagram (unverified)",
+        "url": "https://www.instagram.com/alon_biger/"
+      }
+    ],
+    "notes": "Could not be fetched (429). Founder to confirm before linking."
+  },
+  {
+    "id": "P8",
+    "category": "personal",
+    "claim": "Height",
+    "value": "6-0 (Maryville 2024-26; MaxPreps 2024 6'0\")",
+    "status": "verified",
+    "publication": "publish",
+    "sources": [
+      {
+        "label": "Maryville College bio (official)",
+        "url": "https://mcscots.com/sports/mens-soccer/roster/alon-biger/6503"
+      },
+      {
+        "label": "MaxPreps athlete page",
+        "url": "https://www.maxpreps.com/tn/brentwood/ravenwood-raptors/athletes/alon-biger/?careerid=nkegqhu1aq955"
+      },
+      {
+        "label": "NCSA profile (self-published)",
+        "url": "https://www.ncsasports.org/mens-soccer-recruiting/tennessee/brentwood/ravenwood-high-school/alon-biger"
+      }
+    ],
+    "notes": "NCSA (self, older) says 6'1\"/180. Use the official 6-0. Listed weights (175/185/195; MaxPreps 180) are not recommended for the site."
+  },
+  {
+    "id": "I1",
+    "category": "israel",
+    "claim": "Attended Oded High School in Israel",
+    "value": "Oded High School",
+    "status": "reported",
+    "publication": "publish_as_founder_provided",
+    "sources": [
+      {
+        "label": "Maryville College bio (official)",
+        "url": "https://mcscots.com/sports/mens-soccer/roster/alon-biger/6503"
+      }
+    ],
+    "notes": "Printed on the Maryville bio (probably athlete-supplied). Low-risk descriptive fact."
+  },
+  {
+    "id": "I2",
+    "category": "israel",
+    "claim": "Played youth soccer for SC Kadima Zoran",
+    "value": "2021 U-16, 2022 U-17",
+    "status": "founder_provided",
+    "publication": "publish_as_founder_provided",
+    "sources": [
+      {
+        "label": "NCSA profile (self-published)",
+        "url": "https://www.ncsasports.org/mens-soccer-recruiting/tennessee/brentwood/ravenwood-high-school/alon-biger"
+      },
+      {
+        "label": "YouTube: Israel best saves 2021-22",
+        "url": "https://www.youtube.com/watch?v=zhTmfNhdNBg"
+      }
+    ],
+    "notes": "Self-reported. No IFA record found. Suggested wording: 'developed as a youth goalkeeper with SC Kadima Zoran in Israel'."
+  },
+  {
+    "id": "I3",
+    "category": "israel",
+    "claim": "Kadima Zoran teams were in the '2nd/3rd division of Israel'",
+    "value": "2022 '2nd division', 2021 '3rd division'",
+    "status": "founder_provided",
+    "publication": "hold_for_founder",
+    "sources": [
+      {
+        "label": "NCSA profile (self-published)",
+        "url": "https://www.ncsasports.org/mens-soccer-recruiting/tennessee/brentwood/ravenwood-high-school/alon-biger"
+      }
+    ],
+    "notes": "Almost certainly youth league tiers, not senior divisions. Do not publish without clarification."
+  },
+  {
+    "id": "I4",
+    "category": "israel",
+    "claim": "Nahshon advanced academic program (4 years)",
+    "value": "Nahshon",
+    "status": "founder_provided",
+    "publication": "hold_for_founder",
+    "sources": [
+      {
+        "label": "NCSA profile (self-published)",
+        "url": "https://www.ncsasports.org/mens-soccer-recruiting/tennessee/brentwood/ravenwood-high-school/alon-biger"
+      }
+    ],
+    "notes": "Self-reported in the NCSA personal statement."
+  },
+  {
+    "id": "I5",
+    "category": "israel",
+    "claim": "Family lived in New Jersey during his 5th-grade year",
+    "value": "New Jersey, ~5th grade",
+    "status": "founder_provided",
+    "publication": "hold_for_founder",
+    "sources": [
+      {
+        "label": "NCSA profile (self-published)",
+        "url": "https://www.ncsasports.org/mens-soccer-recruiting/tennessee/brentwood/ravenwood-high-school/alon-biger"
+      }
+    ],
+    "notes": "'My family's relocation to New Jersey during my fifth-grade year'. Self-reported; year unknown."
+  },
+  {
+    "id": "I6",
+    "category": "israel",
+    "claim": "New York Red Bulls Academy tryout",
+    "value": "'received an opportunity for soccer tryouts with the MLS team New York Red Bulls Academy'",
+    "status": "founder_provided",
+    "publication": "hold_for_founder",
+    "sources": [
+      {
+        "label": "NCSA profile (self-published)",
+        "url": "https://www.ncsasports.org/mens-soccer-recruiting/tennessee/brentwood/ravenwood-high-school/alon-biger"
+      }
+    ],
+    "notes": "Never state 'played for the Red Bulls Academy'."
+  },
+  {
+    "id": "I7",
+    "category": "israel",
+    "claim": "Kadima Zoran 2022 stats",
+    "value": "22 GP, 4 SO, 136 saves, 2.1 GAA, '40% save rate'",
+    "status": "founder_provided",
+    "publication": "hold_for_founder",
+    "sources": [
+      {
+        "label": "NCSA profile (self-published)",
+        "url": "https://www.ncsasports.org/mens-soccer-recruiting/tennessee/brentwood/ravenwood-high-school/alon-biger"
+      }
+    ],
+    "notes": "Internally inconsistent: 136 saves with ~46 GA is ~75%, not 40%."
+  },
+  {
+    "id": "C1",
+    "category": "club",
+    "claim": "2023 Fall Tennessee State Cup All-Tournament Team",
+    "value": "19U Division 2 Boys: 'Alon Biger (TSC Williamson 2005/2006 Boys Showcase)'",
+    "status": "verified",
+    "publication": "publish",
+    "sources": [
+      {
+        "label": "TSSA All-Tournament Teams (2023-11-29)",
+        "url": "https://www.tnsoccer.org/news/2023/11/29/fall-2023-all-tournament-teams/"
+      }
+    ],
+    "notes": "Official TSSA; re-checked by Agent G. Voted by opposing coaches. The TSC club post of 2023-11-21 omits him; TSSA is authoritative."
+  },
+  {
+    "id": "C2",
+    "category": "club",
+    "claim": "Team reached the 2023 State Cup 19U Division 2 final (runner-up)",
+    "value": "Lost final to All-In FC TN 05/06 Boys, Nov 11-12, 2023",
+    "status": "verified",
+    "publication": "publish",
+    "sources": [
+      {
+        "label": "TSSA State Cup finals set (2023-11-10)",
+        "url": "https://www.tnsoccer.org/news/2023/11/10/finals-now-set-for-tennessee-state-cup-championships/"
+      },
+      {
+        "label": "TSSA champions crowned (2023-11-17)",
+        "url": "https://www.tnsoccer.org/news/2023/11/17/champions-crowned-at-tennessee-state-cup/"
+      }
+    ],
+    "notes": "Division 2 is the middle tier. Final score not found."
+  },
+  {
+    "id": "C3",
+    "category": "club",
+    "claim": "Tennessee Soccer Club player committed to Maryville College",
+    "value": "'Alon Biger | Maryville College | 2024'",
+    "status": "verified",
+    "publication": "publish",
+    "sources": [
+      {
+        "label": "TSC College Recruiting Program",
+        "url": "https://tennesseesoccerclub.org/college-recruiting-program/"
+      }
+    ],
+    "notes": "Re-checked by Agent G."
+  },
+  {
+    "id": "C4",
+    "category": "club",
+    "claim": "Three years at TSC under head coach Craig Parker",
+    "value": "'Played Three years of club soccer for Tennessee Soccer Club under head coach Craig Parker.'",
+    "status": "contradicted",
+    "publication": "hold_for_founder",
+    "sources": [
+      {
+        "label": "Maryville College bio (official)",
+        "url": "https://mcscots.com/sports/mens-soccer/roster/alon-biger/6503"
+      },
+      {
+        "label": "NCSA profile (self-published)",
+        "url": "https://www.ncsasports.org/mens-soccer-recruiting/tennessee/brentwood/ravenwood-high-school/alon-biger"
+      }
+    ],
+    "notes": "NCSA lists only the 2022 and 2023 seasons and names Coach Logan, Coach Bob and director Sandy Pollock."
+  },
+  {
+    "id": "C5",
+    "category": "club",
+    "claim": "Club team captain / U-19 starting GK at 16-17",
+    "value": "'Team Captain. State Finalists.'",
+    "status": "founder_provided",
+    "publication": "hold_for_founder",
+    "sources": [
+      {
+        "label": "NCSA profile (self-published)",
+        "url": "https://www.ncsasports.org/mens-soccer-recruiting/tennessee/brentwood/ravenwood-high-school/alon-biger"
+      }
+    ],
+    "notes": "'State Finalists' is verified (C2). Captaincy is self-reported only."
+  },
+  {
+    "id": "C6",
+    "category": "club",
+    "claim": "Club 'GK of the year'",
+    "value": "'Won GK of the year and a spot in the All State Tournament team.'",
+    "status": "not_found",
+    "publication": "hold_for_founder",
+    "sources": [
+      {
+        "label": "NCSA profile (self-published)",
+        "url": "https://www.ncsasports.org/mens-soccer-recruiting/tennessee/brentwood/ravenwood-high-school/alon-biger"
+      }
+    ],
+    "notes": "Awarding body not named; not found at TSSA or TSC. The 'All State Tournament team' part = C1."
+  },
+  {
+    "id": "C7",
+    "category": "club",
+    "claim": "Played with TSC's ECNL Regional League team",
+    "value": "ECNL RL Showcase Virginia, Nov 17-19, 2023, 'Main GK for that Showcase'",
+    "status": "founder_provided",
+    "publication": "hold_for_founder",
+    "sources": [
+      {
+        "label": "NCSA profile (self-published)",
+        "url": "https://www.ncsasports.org/mens-soccer-recruiting/tennessee/brentwood/ravenwood-high-school/alon-biger"
+      }
+    ],
+    "notes": "Never say just 'ECNL'. ECNL RL is a lower tier."
+  },
+  {
+    "id": "C8",
+    "category": "club",
+    "claim": "Club stats and tournament placings",
+    "value": "2022: 13 GP, 10 SO; 2023: 9 GP, 3 SO, 50 SV; TSC Battlegrounds 1st, Red Wolves Invitational 2nd, NASA Tophat 2nd",
+    "status": "founder_provided",
+    "publication": "hold_for_founder",
+    "sources": [
+      {
+        "label": "NCSA profile (self-published)",
+        "url": "https://www.ncsasports.org/mens-soccer-recruiting/tennessee/brentwood/ravenwood-high-school/alon-biger"
+      }
+    ],
+    "notes": "Self-reported; no independent source."
+  },
+  {
+    "id": "C9",
+    "category": "club",
+    "claim": "Played in the Tennessee State League (TSSA)",
+    "value": "TSL",
+    "status": "founder_provided",
+    "publication": "publish_as_founder_provided",
+    "sources": [
+      {
+        "label": "NCSA profile (self-published)",
+        "url": "https://www.ncsasports.org/mens-soccer-recruiting/tennessee/brentwood/ravenwood-high-school/alon-biger"
+      }
+    ],
+    "notes": "Low-risk descriptive. The league exists under TSSA."
+  },
+  {
+    "id": "R1",
+    "category": "ravenwood",
+    "claim": "Ravenwood HS varsity goalkeeper",
+    "value": "2023 roster (Jr.); 2024 #1 GK (Sr.); graduated 2024",
+    "status": "verified",
+    "publication": "publish",
+    "sources": [
+      {
+        "label": "MaxPreps athlete page",
+        "url": "https://www.maxpreps.com/tn/brentwood/ravenwood-raptors/athletes/alon-biger/?careerid=nkegqhu1aq955"
+      },
+      {
+        "label": "MaxPreps 2023-24 roster",
+        "url": "https://www.maxpreps.com/tn/brentwood/ravenwood-raptors/soccer/spring/23-24/roster/"
+      },
+      {
+        "label": "MaxPreps 2022-23 roster",
+        "url": "https://www.maxpreps.com/tn/brentwood/ravenwood-raptors/soccer/spring/22-23/roster/"
+      },
+      {
+        "label": "TSSAA 2024 state tournament program",
+        "url": "https://tssaasports.com/event/file.cfm?championshipid=20231603&type=program"
+      }
+    ],
+    "notes": ""
+  },
+  {
+    "id": "R2",
+    "category": "ravenwood",
+    "claim": "Ravenwood 2024 TSSAA Class AAA state runner-up",
+    "value": "'2024 Class AAA Bearden (21-3-1) Ravenwood (18-3-4) 1-0 Murfreesboro'",
+    "status": "verified",
+    "publication": "publish",
+    "sources": [
+      {
+        "label": "TSSAA championship history",
+        "url": "https://tssaasports.com/history/results/champions/?sport=soccer"
+      },
+      {
+        "label": "TSSAA Ravenwood school page",
+        "url": "https://tssaasports.com/school/?id=413&sportid=16"
+      }
+    ],
+    "notes": "Re-checked by Agent G. Do NOT confuse with Ravenwood's 2026 state title (after his time)."
+  },
+  {
+    "id": "R3",
+    "category": "ravenwood",
+    "claim": "Started the 2024 state final; 110:00, 0 GA, 7 saves",
+    "value": "'RVNWOOD Starters: GK 1 Biger, Alon'; lost shootout 3-5",
+    "status": "verified",
+    "publication": "publish",
+    "sources": [
+      {
+        "label": "TSSAA state final box score",
+        "url": "https://tssaasports.com/event/results.cfm?id=126214"
+      },
+      {
+        "label": "TSSAA 2024 AAA bracket",
+        "url": "https://tssaasports.com/event/bracket.cfm?id=20231603"
+      },
+      {
+        "label": "Williamson Herald, state final (2024-05-25)",
+        "url": "https://www.williamsonherald.com/sports/soccer-ravenwood-battles-bearden-falls-in-championship-decided-by-pks/article_3389980a-1ab3-11ef-97e5-5bcfed0a788c.html"
+      }
+    ],
+    "notes": "The box text says 'wins shootout 4-3', but the kick list and bracket give 5-3; use 5-3. Re-checked by Agent G."
+  },
+  {
+    "id": "R4",
+    "category": "ravenwood",
+    "claim": "Credited with state QF and SF wins; clean sheet vs Howard",
+    "value": "QF W 3-2 Houston 'Win-Biger, Alon.'; SF W 2-0 Howard 'Win-Biger, Alon (1-0).'",
+    "status": "verified",
+    "publication": "publish",
+    "sources": [
+      {
+        "label": "TSSAA QF box vs Houston",
+        "url": "https://tssaasports.com/event/results.cfm?id=126209"
+      },
+      {
+        "label": "TSSAA SF box vs Howard",
+        "url": "https://tssaasports.com/event/results.cfm?id=126212"
+      },
+      {
+        "label": "Williamson Herald, Howard SF (2024-05-23)",
+        "url": "https://www.williamsonherald.com/sports/soccer-ravenwood-reaches-state-finals-for-2nd-time-in-program-history/article_50416c12-1909-11ef-85a9-0724318c5953.html"
+      }
+    ],
+    "notes": ""
+  },
+  {
+    "id": "R5",
+    "category": "ravenwood",
+    "claim": "Stopped three PKs in the District 10-AAA final vs Franklin; first district title since 2017",
+    "value": "'The senior goalkeeper stopped three penalty kicks…'",
+    "status": "verified",
+    "publication": "publish",
+    "sources": [
+      {
+        "label": "Williamson Herald, Athletes of the Week (2024-05-17)",
+        "url": "https://www.williamsonherald.com/sports/leichty-biger-tabbed-gateway-tire-athletes-of-the-week-after-showing-out-in-postseason/article_1ed5d7ce-146a-11ef-a27e-bfc9b6917583.html"
+      },
+      {
+        "label": "MaxPreps 2023-24 schedule",
+        "url": "https://www.maxpreps.com/tn/brentwood/ravenwood-raptors/soccer/spring/23-24/schedule/"
+      }
+    ],
+    "notes": "Independent media; re-checked by Agent G."
+  },
+  {
+    "id": "R6",
+    "category": "ravenwood",
+    "claim": "Region 5-AAA champion and sectional win (team)",
+    "value": "Region final W 3-1 Brentwood (5/16/24); sectional W 5-4 Beech (5/18/24)",
+    "status": "verified",
+    "publication": "publish",
+    "sources": [
+      {
+        "label": "Williamson Herald, Region final (2024-05-17)",
+        "url": "https://www.williamsonherald.com/sports/soccer-ravenwood-takes-region-title-in-battle-of-the-woods-clash/article_f6182452-1466-11ef-a458-ef4a90948b8d.html"
+      },
+      {
+        "label": "MaxPreps 2023-24 schedule",
+        "url": "https://www.maxpreps.com/tn/brentwood/ravenwood-raptors/soccer/spring/23-24/schedule/"
+      }
+    ],
+    "notes": ""
+  },
+  {
+    "id": "R7",
+    "category": "ravenwood",
+    "claim": "'Team set program record with 18-5-2 record'",
+    "value": "18-5-2",
+    "status": "contradicted",
+    "publication": "hold_for_founder",
+    "sources": [
+      {
+        "label": "Maryville College bio (official)",
+        "url": "https://mcscots.com/sports/mens-soccer/roster/alon-biger/6503"
+      },
+      {
+        "label": "MaxPreps 2023-24 team stats",
+        "url": "https://www.maxpreps.com/tn/brentwood/ravenwood-raptors/soccer/spring/23-24/stats/"
+      },
+      {
+        "label": "TSSAA championship history",
+        "url": "https://tssaasports.com/history/results/champions/?sport=soccer"
+      }
+    ],
+    "notes": "The official TSSAA record is 18-3-4 (program 16-2-4 entering state + 2W-1L). MaxPreps shows 18-5-2. 'Program record' is unverified."
+  },
+  {
+    "id": "R17",
+    "category": "ravenwood",
+    "claim": "2024 team record (official)",
+    "value": "18-3-4",
+    "status": "verified",
+    "publication": "publish",
+    "sources": [
+      {
+        "label": "TSSAA championship history",
+        "url": "https://tssaasports.com/history/results/champions/?sport=soccer"
+      },
+      {
+        "label": "Farragut Press",
+        "url": "https://farragutpress.com/articles/2024/05/13836"
+      }
+    ],
+    "notes": "Use this instead of 18-5-2."
+  },
+  {
+    "id": "R8",
+    "category": "ravenwood",
+    "claim": "Senior-year captain",
+    "value": "'Senior-year captain.'",
+    "status": "reported",
+    "publication": "hold_for_founder",
+    "sources": [
+      {
+        "label": "Maryville College bio (official)",
+        "url": "https://mcscots.com/sports/mens-soccer/roster/alon-biger/6503"
+      },
+      {
+        "label": "NCSA profile (self-published)",
+        "url": "https://www.ncsasports.org/mens-soccer-recruiting/tennessee/brentwood/ravenwood-high-school/alon-biger"
+      }
+    ],
+    "notes": "Maryville bio (probably athlete-supplied) and NCSA only. Coach Reed praised his leadership but did not call him captain."
+  },
+  {
+    "id": "R9",
+    "category": "ravenwood",
+    "claim": "106 saves as a senior",
+    "value": "'As a senior, made 106 saves'",
+    "status": "reported",
+    "publication": "hold_for_founder",
+    "sources": [
+      {
+        "label": "Maryville College bio (official)",
+        "url": "https://mcscots.com/sports/mens-soccer/roster/alon-biger/6503"
+      },
+      {
+        "label": "NCSA profile (self-published)",
+        "url": "https://www.ncsasports.org/mens-soccer-recruiting/tennessee/brentwood/ravenwood-high-school/alon-biger"
+      }
+    ],
+    "notes": "Bio and NCSA agree on 106; no independent stat source (MaxPreps has none)."
+  },
+  {
+    "id": "R10",
+    "category": "ravenwood",
+    "claim": "12 shutouts as a senior",
+    "value": "Maryville: 12; NCSA: 11",
+    "status": "contradicted",
+    "publication": "hold_for_founder",
+    "sources": [
+      {
+        "label": "Maryville College bio (official)",
+        "url": "https://mcscots.com/sports/mens-soccer/roster/alon-biger/6503"
+      },
+      {
+        "label": "NCSA profile (self-published)",
+        "url": "https://www.ncsasports.org/mens-soccer-recruiting/tennessee/brentwood/ravenwood-high-school/alon-biger"
+      },
+      {
+        "label": "MaxPreps 2023-24 schedule",
+        "url": "https://www.maxpreps.com/tn/brentwood/ravenwood-raptors/soccer/spring/23-24/schedule/"
+      }
+    ],
+    "notes": "MaxPreps results show only ~7 team clean sheets in 25 games. Unresolved."
+  },
+  {
+    "id": "R11",
+    "category": "ravenwood",
+    "claim": "'2024 TSSAA Tennessee Team of the Year' and 'District Team of the Season'",
+    "value": "as printed on the Maryville bio",
+    "status": "not_found",
+    "publication": "hold_for_founder",
+    "sources": [
+      {
+        "label": "Maryville College bio (official)",
+        "url": "https://mcscots.com/sports/mens-soccer/roster/alon-biger/6503"
+      }
+    ],
+    "notes": "Not found in any TSSAA source. Agent D wrongly treated these as verified."
+  },
+  {
+    "id": "R12",
+    "category": "ravenwood",
+    "claim": "1st Team All-State / All-Region / All-County / All-Conference / All-Area",
+    "value": "'Captain, 1st Team All-Conference, 1st Team All-County, 1st Team All-Region, 1st Team All-Area, 1st Team All-State'",
+    "status": "not_found",
+    "publication": "hold_for_founder",
+    "sources": [
+      {
+        "label": "NCSA profile (self-published)",
+        "url": "https://www.ncsasports.org/mens-soccer-recruiting/tennessee/brentwood/ravenwood-high-school/alon-biger"
+      }
+    ],
+    "notes": "Self-reported only. No list found. Founder must name the awarding body and supply proof."
+  },
+  {
+    "id": "R13",
+    "category": "ravenwood",
+    "claim": "Williamson Herald Gateway Tire Athlete of the Week",
+    "value": "May 2024",
+    "status": "verified",
+    "publication": "publish",
+    "sources": [
+      {
+        "label": "Williamson Herald, Athletes of the Week (2024-05-17)",
+        "url": "https://www.williamsonherald.com/sports/leichty-biger-tabbed-gateway-tire-athletes-of-the-week-after-showing-out-in-postseason/article_1ed5d7ce-146a-11ef-a27e-bfc9b6917583.html"
+      }
+    ],
+    "notes": "Weekly local-newspaper/sponsor recognition, not an all-state honor."
+  },
+  {
+    "id": "R14",
+    "category": "ravenwood",
+    "claim": "Saves vs Houston (state QF)",
+    "value": "1 (TSSAA box) vs 4 (Herald)",
+    "status": "contradicted",
+    "publication": "hold_for_founder",
+    "sources": [
+      {
+        "label": "TSSAA QF box vs Houston",
+        "url": "https://tssaasports.com/event/results.cfm?id=126209"
+      },
+      {
+        "label": "Williamson Herald, Houston QF (2024-05-22)",
+        "url": "https://www.williamsonherald.com/sports/soccer-bjorkman-strikes-twice-ravenwood-tops-houston/article_dc1a99d4-1823-11ef-b7be-ebcdb85fabfc.html"
+      }
+    ],
+    "notes": "Cite neither number."
+  },
+  {
+    "id": "R15",
+    "category": "ravenwood",
+    "claim": "Guessed correctly on four of Bearden's five PKs",
+    "value": "Tennessean (syndicated)",
+    "status": "reported",
+    "publication": "hold_for_founder",
+    "sources": [
+      {
+        "label": "Tennessean via AOL (404)",
+        "url": "https://www.aol.com/ravenwood-soccers-penalty-kick-loss-224458244.html"
+      }
+    ],
+    "notes": "Search snippet only; page now 404."
+  },
+  {
+    "id": "R16",
+    "category": "ravenwood",
+    "claim": "Coach Michael Reed quote",
+    "value": "'A lot of it has to do with his enthusiasm as a perfectionist … His leadership abilities are what have come out strong as a big factor.'",
+    "status": "verified",
+    "publication": "publish",
+    "sources": [
+      {
+        "label": "Williamson Herald, Coach Reed quote (2024-04-21)",
+        "url": "https://www.williamsonherald.com/sports/soccer-ravenwood-independence-take-draw-2nd-place-still-up-for-grabs/article_db06ee26-009a-11ef-b548-c3d130c7d343.html"
+      }
+    ],
+    "notes": "Attribute to the Williamson Herald, Apr 21, 2024. Courtesy check with Coach Reed recommended."
+  },
+  {
+    "id": "R18",
+    "category": "ravenwood",
+    "claim": "Played two seasons under head coach Michael Reed",
+    "value": "2023 and 2024",
+    "status": "verified",
+    "publication": "publish",
+    "sources": [
+      {
+        "label": "Maryville College bio (official)",
+        "url": "https://mcscots.com/sports/mens-soccer/roster/alon-biger/6503"
+      },
+      {
+        "label": "TSSAA 2024 state tournament program",
+        "url": "https://tssaasports.com/event/file.cfm?championshipid=20231603&type=program"
+      },
+      {
+        "label": "MaxPreps 2022-23 roster",
+        "url": "https://www.maxpreps.com/tn/brentwood/ravenwood-raptors/soccer/spring/22-23/roster/"
+      },
+      {
+        "label": "MaxPreps 2023-24 roster",
+        "url": "https://www.maxpreps.com/tn/brentwood/ravenwood-raptors/soccer/spring/23-24/roster/"
+      }
+    ],
+    "notes": "The coach is verified from the TSSAA program; the two seasons match the rosters."
+  },
+  {
+    "id": "M1",
+    "category": "maryville",
+    "claim": "Maryville College men's soccer goalkeeper, No. 1",
+    "value": "2024 Fr., 2025 So., 2026 Jr.",
+    "status": "verified",
+    "publication": "publish",
+    "sources": [
+      {
+        "label": "Maryville College bio (official)",
+        "url": "https://mcscots.com/sports/mens-soccer/roster/alon-biger/6503"
+      },
+      {
+        "label": "Maryville 2024 roster",
+        "url": "https://mcscots.com/sports/mens-soccer/roster/2024"
+      },
+      {
+        "label": "Maryville 2025 roster",
+        "url": "https://mcscots.com/sports/mens-soccer/roster/2025"
+      },
+      {
+        "label": "Maryville 2026 roster",
+        "url": "https://mcscots.com/sports/mens-soccer/roster/2026"
+      }
+    ],
+    "notes": "Canonical bio /6503. IDs 4836 and 5837 301-redirect to it (re-checked). The /sports/bsb/ path is a Sidearm quirk."
+  },
+  {
+    "id": "M2",
+    "category": "maryville",
+    "claim": "NCAA Division III; conference affiliation",
+    "value": "CCS (2024-25); SAA (2026)",
+    "status": "verified",
+    "publication": "publish",
+    "sources": [
+      {
+        "label": "Maryville 2024 schedule",
+        "url": "https://mcscots.com/sports/mens-soccer/schedule/2024"
+      },
+      {
+        "label": "Maryville 2025 schedule",
+        "url": "https://mcscots.com/sports/mens-soccer/schedule/2025"
+      },
+      {
+        "label": "Maryville 2026 schedule",
+        "url": "https://mcscots.com/sports/mens-soccer/schedule/2026"
+      }
+    ],
+    "notes": "Not USA South."
+  },
+  {
+    "id": "M3",
+    "category": "maryville",
+    "claim": "Collegiate debut",
+    "value": "Sep. 3, 2024 at Berea (45:00, T 2-2)",
+    "status": "verified",
+    "publication": "publish",
+    "sources": [
+      {
+        "label": "Maryville College bio (official)",
+        "url": "https://mcscots.com/sports/mens-soccer/roster/alon-biger/6503"
+      },
+      {
+        "label": "Box score 9/3/2024 at Berea",
+        "url": "https://mcscots.com/sports/mens-soccer/stats/2024/berea/boxscore/5837"
+      },
+      {
+        "label": "Recap 9/3/2024",
+        "url": "https://mcscots.com/news/2024/9/3/mens-soccer-scots-play-to-2-2-draw.aspx"
+      }
+    ],
+    "notes": ""
+  },
+  {
+    "id": "M4",
+    "category": "maryville",
+    "claim": "Major",
+    "value": "Engineering",
+    "status": "verified",
+    "publication": "publish",
+    "sources": [
+      {
+        "label": "Maryville College bio (official)",
+        "url": "https://mcscots.com/sports/mens-soccer/roster/alon-biger/6503"
+      },
+      {
+        "label": "Maryville 2026 roster",
+        "url": "https://mcscots.com/sports/mens-soccer/roster/2026"
+      }
+    ],
+    "notes": "Founder to confirm he wants it shown."
+  },
+  {
+    "id": "M5",
+    "category": "maryville",
+    "claim": "First collegiate start, seven saves",
+    "value": "'made his first collegiate start, recording seven saves, the most by an individual Scots goalie this season.'",
+    "status": "verified",
+    "publication": "publish",
+    "sources": [
+      {
+        "label": "Recap 9/22/2024 vs Centre",
+        "url": "https://mcscots.com/news/2024/9/22/mens-soccer-colonels-march-past-scots-1-0.aspx"
+      },
+      {
+        "label": "Box score 9/22/2024 vs Centre",
+        "url": "https://mcscots.com/sports/mens-soccer/stats/2024/centre/boxscore/5843"
+      }
+    ],
+    "notes": "9/22/2024 vs Centre, L 0-1."
+  },
+  {
+    "id": "M6",
+    "category": "maryville",
+    "claim": "2024 season line",
+    "value": "3 GP, 1 GS, 144:25, 4 GA, 2.49 GAA, 9 SV, .692, 0-1-1",
+    "status": "verified",
+    "publication": "publish",
+    "sources": [
+      {
+        "label": "Maryville 2024 stats",
+        "url": "https://mcscots.com/sports/mens-soccer/stats/2024"
+      }
+    ],
+    "notes": "The bio says 2.50 GAA (rounding)."
+  },
+  {
+    "id": "M7",
+    "category": "maryville",
+    "claim": "2025 season line",
+    "value": "4 GP, 2 GS, 195:33, 2 GA, 0.92 GAA, 3 SV, .600, 2-0-0",
+    "status": "verified",
+    "publication": "publish",
+    "sources": [
+      {
+        "label": "Maryville 2025 stats",
+        "url": "https://mcscots.com/sports/mens-soccer/stats/2025"
+      }
+    ],
+    "notes": ""
+  },
+  {
+    "id": "M8",
+    "category": "maryville",
+    "claim": "2026 season line",
+    "value": "1 GP, 1 GS, 90:00, 3 GA, 3.00 GAA, 2 SV, .400, 0-0-1",
+    "status": "verified",
+    "publication": "publish",
+    "sources": [
+      {
+        "label": "Maryville 2026 stats",
+        "url": "https://mcscots.com/sports/mens-soccer/stats/2026"
+      },
+      {
+        "label": "Box score 9/9/2026 at Berea",
+        "url": "https://mcscots.com/sports/mens-soccer/stats/2026/berea/boxscore/7634"
+      }
+    ],
+    "notes": "Re-checked by Agent G. The bio stats widget shows 'No statistics available'."
+  },
+  {
+    "id": "M9",
+    "category": "maryville",
+    "claim": "Bio career line",
+    "value": "'Games/Starts: 7-3 … 2-1-1 record … 1.59 goals against average'",
+    "status": "contradicted",
+    "publication": "hold_for_founder",
+    "sources": [
+      {
+        "label": "Maryville College bio (official)",
+        "url": "https://mcscots.com/sports/mens-soccer/roster/alon-biger/6503"
+      }
+    ],
+    "notes": "Stale: covers 2024-25 only. Superseded by M10."
+  },
+  {
+    "id": "M10",
+    "category": "maryville",
+    "claim": "Career totals through 2026",
+    "value": "8 GP, 4 GS, 429:58, 9 GA, 1.88 GAA, 14 SV, .609, 2-1-2",
+    "status": "verified",
+    "publication": "publish",
+    "sources": [
+      {
+        "label": "Maryville 2024 stats",
+        "url": "https://mcscots.com/sports/mens-soccer/stats/2024"
+      },
+      {
+        "label": "Maryville 2025 stats",
+        "url": "https://mcscots.com/sports/mens-soccer/stats/2025"
+      },
+      {
+        "label": "Maryville 2026 stats",
+        "url": "https://mcscots.com/sports/mens-soccer/stats/2026"
+      }
+    ],
+    "notes": "Computed from the official season tables. Phrase as '8 appearances, 4 starts'."
+  },
+  {
+    "id": "M11",
+    "category": "maryville",
+    "claim": "Two combined shutouts (2025)",
+    "value": "vs Spalding 9/5/2025 and Huntingdon 10/25/2025",
+    "status": "verified",
+    "publication": "publish",
+    "sources": [
+      {
+        "label": "Recap 9/5/2025 vs Spalding",
+        "url": "https://mcscots.com/news/2025/9/5/mens-soccer-maryville-rolls-past-spalding-4-0.aspx"
+      },
+      {
+        "label": "Box score 10/25/2025 vs Huntingdon",
+        "url": "https://mcscots.com/sports/mens-soccer/stats/2025/huntingdon/boxscore/7230"
+      },
+      {
+        "label": "Maryville 2025 stats",
+        "url": "https://mcscots.com/sports/mens-soccer/stats/2025"
+      }
+    ],
+    "notes": "Partial appearances (9:08 and 6:25). Mention only as 'combined'."
+  },
+  {
+    "id": "M12",
+    "category": "maryville",
+    "claim": "Member of the 2025 CCS Championship team",
+    "value": "Maryville beat Covenant 6-5 on PKs after a 1-1 draw, Nov 8, 2025",
+    "status": "verified",
+    "publication": "publish",
+    "sources": [
+      {
+        "label": "2025 CCS Championship recap",
+        "url": "https://mcscots.com/news/2025/11/10/mens-soccer-maryville-outlasts-covenant-in-shootout-to-bring-home-the-ccs-championship.aspx"
+      },
+      {
+        "label": "Maryville 2025 roster",
+        "url": "https://mcscots.com/sports/mens-soccer/roster/2025"
+      }
+    ],
+    "notes": "Rostered; did not play in the postseason. Do not imply otherwise."
+  },
+  {
+    "id": "M13",
+    "category": "maryville",
+    "claim": "Member of the 2025 NCAA D-III Tournament team",
+    "value": "Opening round L 1-3 vs Emory, Nov 15, 2025",
+    "status": "verified",
+    "publication": "publish",
+    "sources": [
+      {
+        "label": "2025 NCAA opening round recap",
+        "url": "https://mcscots.com/news/2025/11/16/mens-soccer-season-wraps-up-with-a-tough-loss-in-ncaas-opening-round.aspx"
+      },
+      {
+        "label": "Maryville 2025 roster",
+        "url": "https://mcscots.com/sports/mens-soccer/roster/2025"
+      }
+    ],
+    "notes": "Rostered; no appearance."
+  },
+  {
+    "id": "M15",
+    "category": "maryville",
+    "claim": "Individual college honors",
+    "value": "none",
+    "status": "not_found",
+    "publication": "hold_for_founder",
+    "sources": [
+      {
+        "label": "Maryville College bio (official)",
+        "url": "https://mcscots.com/sports/mens-soccer/roster/alon-biger/6503"
+      }
+    ],
+    "notes": "No all-conference, academic or player-of-the-week honors found."
+  },
+  {
+    "id": "M16",
+    "category": "maryville",
+    "claim": "'Starting goalkeeper' at Maryville",
+    "value": "4 starts in 3 seasons",
+    "status": "contradicted",
+    "publication": "hold_for_founder",
+    "sources": [
+      {
+        "label": "Maryville 2024 stats",
+        "url": "https://mcscots.com/sports/mens-soccer/stats/2024"
+      },
+      {
+        "label": "Maryville 2025 stats",
+        "url": "https://mcscots.com/sports/mens-soccer/stats/2025"
+      },
+      {
+        "label": "Maryville 2026 stats",
+        "url": "https://mcscots.com/sports/mens-soccer/stats/2026"
+      }
+    ],
+    "notes": "The primary starters were others. Do not use 'starting goalkeeper'."
+  },
+  {
+    "id": "SP1",
+    "category": "semi_pro",
+    "claim": "Dream FC (Nashville) competed in NISA Nation's Arkansas + Tennessee Region",
+    "value": "Spring 2025; 3W-2L in played matches, 3 forfeits; reportedly 3rd of 5",
+    "status": "verified",
+    "publication": "publish",
+    "sources": [
+      {
+        "label": "NISA Nation AR+TN region announcement",
+        "url": "https://www.nisanation.com/news/2025/02/04/nisa-nation-announces-new-arkansas--tennessee-region"
+      },
+      {
+        "label": "NISA Nation schedule",
+        "url": "https://www.nisanation.com/schedule"
+      },
+      {
+        "label": "Southeast Soccer Report",
+        "url": "https://www.southeastsoccerreport.org/p/nisa-nations-tennessee-region-to"
+      }
+    ],
+    "notes": "Club fact only. NISA Nation is a national amateur league, not professional."
+  },
+  {
+    "id": "SP2",
+    "category": "semi_pro",
+    "claim": "Alon played for Dream FC in NISA Nation",
+    "value": "2025 (video title: 'Dream FC Nisa Nation Semi Pro Highlights')",
+    "status": "founder_provided",
+    "publication": "publish_as_founder_provided",
+    "sources": [
+      {
+        "label": "YouTube: Maryville + Dream FC highlights",
+        "url": "https://www.youtube.com/watch?v=Y_Pau4uGvhI"
+      }
+    ],
+    "notes": "The only public link is his own video. League stats list no Dream FC goalkeeper. Do not say 'professional'."
+  },
+  {
+    "id": "SP3",
+    "category": "semi_pro",
+    "claim": "Dream FC playing record",
+    "value": "appearances / minutes / clean sheets not public",
+    "status": "not_found",
+    "publication": "hold_for_founder",
+    "sources": [
+      {
+        "label": "NISA Nation schedule",
+        "url": "https://www.nisanation.com/schedule"
+      }
+    ],
+    "notes": "Founder to supply."
+  },
+  {
+    "id": "SP4",
+    "category": "semi_pro",
+    "claim": "Played for Nashville Dream FC in UPSL",
+    "value": "—",
+    "status": "not_found",
+    "publication": "hold_for_founder",
+    "sources": [
+      {
+        "label": "UPSL Nashville Dream FC page (not opened)",
+        "url": "https://premier.upsl.com/teams/nashville-dream-fc-600934/"
+      },
+      {
+        "label": "Southeast Soccer Report",
+        "url": "https://www.southeastsoccerreport.org/p/nisa-nations-tennessee-region-to"
+      }
+    ],
+    "notes": "The UPSL team page exists (Premier, Fall 2026, 0-0-0 per search). His involvement is not found."
+  },
+  {
+    "id": "T1",
+    "category": "tour",
+    "claim": "Maryville College 'Italy and France Experience' team tour",
+    "value": "Jul 22 - Aug 4, 2026 (Global Sports Experiences)",
+    "status": "reported",
+    "publication": "hold_for_founder",
+    "sources": [
+      {
+        "label": "GSE tour itinerary",
+        "url": "https://globalsportsexperiences.wetravel.com/trips/maryville-college-italy-and-france-experience-global-sports-experiences-93561934"
+      },
+      {
+        "label": "GSE testimonial",
+        "url": "https://globalsportsexperiences.com/wpt-testimonial/maryville-college-italy-and-france-experience/"
+      }
+    ],
+    "notes": "Third-party itinerary plus a testimonial. No mcscots.com story."
+  },
+  {
+    "id": "T2",
+    "category": "tour",
+    "claim": "Alon travelled and played on the 2026 tour",
+    "value": "—",
+    "status": "founder_provided",
+    "publication": "hold_for_founder",
+    "sources": [
+      {
+        "label": "GSE tour itinerary",
+        "url": "https://globalsportsexperiences.wetravel.com/trips/maryville-college-italy-and-france-experience-global-sports-experiences-93561934"
+      }
+    ],
+    "notes": "Not found publicly. Founder to confirm with photos or match sheets."
+  },
+  {
+    "id": "T3",
+    "category": "tour",
+    "claim": "Played in Switzerland",
+    "value": "Men's 'Swiss' opponent FC Chiasso U20 was scheduled in Meda, Italy",
+    "status": "contradicted",
+    "publication": "hold_for_founder",
+    "sources": [
+      {
+        "label": "GSE tour itinerary",
+        "url": "https://globalsportsexperiences.wetravel.com/trips/maryville-college-italy-and-france-experience-global-sports-experiences-93561934"
+      }
+    ],
+    "notes": "Only the women's game was in Switzerland (Lugano). Use 'Italy and France'."
+  },
+  {
+    "id": "CO1",
+    "category": "coaching",
+    "claim": "Founder of AB1 Goalkeeping (Brentwood, TN)",
+    "value": "AB1 Goalkeeping",
+    "status": "founder_provided",
+    "publication": "publish_as_founder_provided",
+    "sources": [],
+    "notes": "No public web presence found. Start date and services to be supplied."
+  },
+  {
+    "id": "CO2",
+    "category": "coaching",
+    "claim": "Staff/coach at Maryville College soccer camps",
+    "value": "—",
+    "status": "founder_provided",
+    "publication": "hold_for_founder",
+    "sources": [
+      {
+        "label": "Maryville Soccer Camp site",
+        "url": "https://sites.google.com/view/maryvillesoccercamp"
+      },
+      {
+        "label": "Maryville Elite Camp page",
+        "url": "https://sites.google.com/view/maryvillesoccercamp/elite-camp"
+      }
+    ],
+    "notes": "The camp program and its GK School are verified; no staff names are listed."
+  },
+  {
+    "id": "CO3",
+    "category": "coaching",
+    "claim": "Ran/co-ran a Centennial HS (Franklin) goalkeeper camp with 'Coach Tico'",
+    "value": "—",
+    "status": "founder_provided",
+    "publication": "hold_for_founder",
+    "sources": [
+      {
+        "label": "Franklin IS camp listing (404)",
+        "url": "https://franklinis.com/?p=288481"
+      }
+    ],
+    "notes": "Nothing public. The 2025 Centennial youth camp snippet has no link to him."
+  },
+  {
+    "id": "CO4",
+    "category": "coaching",
+    "claim": "Coaching services, athletes coached, testimonials",
+    "value": "—",
+    "status": "founder_provided",
+    "publication": "hold_for_founder",
+    "sources": [],
+    "notes": "Testimonials need written consent; minors need guardian consent."
+  },
+  {
+    "id": "CO5",
+    "category": "coaching",
+    "claim": "Coaching licenses / certifications",
+    "value": "none found",
+    "status": "not_found",
+    "publication": "hold_for_founder",
+    "sources": [],
+    "notes": "Do not claim any without proof."
+  },
+  {
+    "id": "CO6",
+    "category": "coaching",
+    "claim": "'AB1' brand conflict",
+    "value": "AB1 goalkeeper-glove brand (Asmir Begovic); Reusch 'Attrakt AB1' gloves",
+    "status": "reported",
+    "publication": "hold_for_founder",
+    "sources": [
+      {
+        "label": "Goalkeeper.com: Behind the Brand AB1",
+        "url": "https://goalkeeper.com/news-and-media/exclusives/post/behind-the-brand-AB1"
+      },
+      {
+        "label": "Reusch Attrakt AB1 gloves",
+        "url": "https://www.prosoccer.com/en-ca/products/reusch-attrakt-ab1-duo-goalkeeper-gloves"
+      }
+    ],
+    "notes": "Internal risk note, not site copy. Recommend a USPTO trademark search."
+  }
+]
