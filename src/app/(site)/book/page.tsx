@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { BookingForm } from "@/components/booking/BookingForm";
 import { PageHero, Section } from "@/components/ui/Section";
-import { getActiveLocations, getActivePrograms, getBookingSettings, getProfile, getVenmo } from "@/lib/content";
+import { getActiveLocations, getActivePrograms, getBookingSettings, getPolicies, getProfile, getVenmo } from "@/lib/content";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -11,13 +11,14 @@ export const metadata: Metadata = {
 };
 
 export default async function BookPage({ searchParams }: { searchParams: Promise<{ program?: string }> }) {
-  const [{ program }, programs, locations, settings, venmo, profile] = await Promise.all([
+  const [{ program }, programs, locations, settings, venmo, profile, policies] = await Promise.all([
     searchParams,
     getActivePrograms(),
     getActiveLocations(),
     getBookingSettings(),
     getVenmo(),
     getProfile(),
+    getPolicies(),
   ]);
   const ready = settings.bookingsEnabled && Boolean(settings.sessionDurationMinutes) && locations.length > 0;
   return (
@@ -39,6 +40,7 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
             initialProgram={program}
             durationMinutes={settings.sessionDurationMinutes!}
             venmoUsername={venmo.username || undefined}
+            waiverRequired={policies.waiverEnabled && policies.waiverReviewed && Boolean(policies.waiverText.trim())}
           />
         ) : (
           <div className="card stripe mx-auto max-w-2xl p-10 text-center">

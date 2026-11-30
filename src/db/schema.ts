@@ -287,6 +287,7 @@ export const bookings = pgTable(
     syncMessage: text("sync_message"),
     adminNotes: text("admin_notes"),
     policyAcknowledgedAt: timestamp("policy_acknowledged_at", { withTimezone: true }),
+    waiverAcceptedAt: timestamp("waiver_accepted_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
     confirmedAt: timestamp("confirmed_at", { withTimezone: true }),

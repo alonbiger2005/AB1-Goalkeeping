@@ -1,11 +1,18 @@
 "use client";
-import { useActionState } from "react";
+import { startTransition, useActionState } from "react";
 import { loginAction, type ActionState } from "../actions";
 
 export function LoginForm() {
   const [state, action, pending] = useActionState<ActionState, FormData>(loginAction, null);
   return (
-    <form action={action} className="mt-6 space-y-4">
+    <form
+      action={action}
+      onSubmit={(e) => {
+        e.preventDefault();
+        const fd = new FormData(e.currentTarget);
+        startTransition(() => action(fd));
+      }}
+      className="mt-6 space-y-4">
       <label className="block">
         <span className="field-label">Email</span>
         <input name="email" type="email" autoComplete="username" required className="field" />

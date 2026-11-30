@@ -211,12 +211,16 @@ export const bookingRequestSchema = z.object({
   startAt: z.string().datetime({ offset: true, message: "Please choose an available time." }),
   goals: z.string().trim().max(1000).optional().default(""),
   policyAccepted: z.literal(true, { message: "Please confirm you are the parent/guardian (or an athlete 18+) and accept the privacy notice." }),
+  waiverAccepted: z.boolean().optional().default(false),
 });
 export type BookingRequestInput = z.infer<typeof bookingRequestSchema>;
 
 export async function createBookingRequest(input: BookingRequestInput, now = new Date()) {
   const settings = await getSetting("booking");
   if (!settings.bookingsEnabled) throw new BookingError(settings.pausedMessage, "paused");
+  const policies = await getSetting("policies");
+  const waiverRequired = policies.waiverEnabled && policies.waiverReviewed && Boolean(policies.waiverText.trim());
+  if (waiverRequired && !input.waiverAccepted) throw new BookingError("Please read and accept the participation waiver.", "waiver_required");
   const duration = settings.sessionDurationMinutes;
   if (!duration) throw new BookingError("Online scheduling is not available yet.", "not_ready");
 
@@ -270,6 +274,7 @@ export async function createBookingRequest(input: BookingRequestInput, now = new
         status: "pending",
         paymentStatus: "not_due",
         policyAcknowledgedAt: now,
+        waiverAcceptedAt: waiverRequired ? now : null,
       })
       .returning();
     await tx.insert(schema.bookingEvents).values({ bookingId: b.id, type: "requested", message: "Booking request submitted (PENDING APPROVAL).", actor: "parent" });

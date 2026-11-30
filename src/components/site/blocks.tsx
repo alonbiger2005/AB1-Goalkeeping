@@ -100,7 +100,7 @@ export function BookingCta() {
           <Link href="/book" className="btn btn-dark !min-h-14 !px-8 !text-lg">
             Book a Session
           </Link>
-          <Link href="/contact" className="btn !min-h-14 border-2 border-ink !px-8 !text-lg hover:bg-ink hover:text-volt">
+          <Link href="/contact" className="btn !min-h-14 border-2 border-ink !px-8 !text-lg [clip-path:none] hover:bg-ink hover:text-volt">
             Ask a Question
           </Link>
         </div>

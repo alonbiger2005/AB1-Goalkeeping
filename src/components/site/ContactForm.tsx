@@ -1,5 +1,5 @@
 "use client";
-import { useActionState } from "react";
+import { startTransition, useActionState } from "react";
 import { submitInquiry, type FormState } from "@/app/actions/public";
 
 const TOPICS = ["Private coaching", "Group training", "Soccer camps", "Club partnerships", "General question"];
@@ -16,7 +16,14 @@ export function ContactForm() {
   }
   const err = state?.fieldErrors ?? {};
   return (
-    <form action={action} className="card space-y-5 p-6 md:p-8" noValidate>
+    <form
+      action={action}
+      onSubmit={(e) => {
+        e.preventDefault();
+        const fd = new FormData(e.currentTarget);
+        startTransition(() => action(fd));
+      }}
+      className="card space-y-5 p-6 md:p-8" noValidate>
       {state && !state.ok && (
         <p role="alert" className="rounded-lg border border-danger/50 bg-danger/10 px-4 py-3 text-sm text-white">
           {state.message}

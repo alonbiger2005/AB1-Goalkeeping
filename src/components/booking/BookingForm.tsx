@@ -24,12 +24,14 @@ export function BookingForm({
   initialProgram,
   durationMinutes,
   venmoUsername,
+  waiverRequired = false,
 }: {
   programs: Program[];
   locations: Location[];
   initialProgram?: string;
   durationMinutes: number;
   venmoUsername?: string;
+  waiverRequired?: boolean;
 }) {
   const [step, setStep] = useState(0);
   const [programId, setProgramId] = useState(programs.find((p) => p.slug === initialProgram)?.id ?? programs[0]?.id);
@@ -43,6 +45,7 @@ export function BookingForm({
   const [slot, setSlot] = useState<Slot | null>(null);
   const [details, setDetails] = useState({ guardianName: "", guardianEmail: "", guardianPhone: "", athleteName: "", ageGroup: "", experienceLevel: "", goals: "" });
   const [policyAccepted, setPolicyAccepted] = useState(false);
+  const [waiverAccepted, setWaiverAccepted] = useState(false);
   const [result, setResult] = useState<FormState>(null);
   const [pending, start] = useTransition();
   const [reloadKey, setReloadKey] = useState(0);
@@ -116,6 +119,7 @@ export function BookingForm({
         locationId: location.id,
         startAt: slot.start,
         policyAccepted,
+        waiverAccepted,
       });
       setResult(r);
       if (r && !r.ok && /no longer available|too soon|outside|fully booked/i.test(r.message)) {
@@ -379,6 +383,18 @@ export function BookingForm({
                 . I understand this is a request and is not confirmed until approved.
               </span>
             </label>
+            {waiverRequired && (
+              <label className="mt-4 flex cursor-pointer items-start gap-3">
+                <input type="checkbox" className="mt-1 h-5 w-5 accent-[#c4f200]" checked={waiverAccepted} onChange={(e) => setWaiverAccepted(e.target.checked)} />
+                <span className="text-sm text-white/80">
+                  I have read and agree to the{" "}
+                  <Link href="/waiver" target="_blank" className="text-volt underline">
+                    participation waiver
+                  </Link>{" "}
+                  on behalf of the goalkeeper(s).
+                </span>
+              </label>
+            )}
             {result && !result.ok && (
               <p role="alert" className="mt-6 rounded-lg border border-danger/50 bg-danger/10 p-4">
                 {result.message}
@@ -396,7 +412,7 @@ export function BookingForm({
               <button type="button" className="btn btn-outline" onClick={() => setStep(2)}>
                 Back
               </button>
-              <button type="button" className="btn btn-primary" disabled={!policyAccepted || pending} onClick={submit}>
+              <button type="button" className="btn btn-primary" disabled={!policyAccepted || (waiverRequired && !waiverAccepted) || pending} onClick={submit}>
                 {pending ? "Sending…" : "Send request"}
               </button>
             </div>

@@ -397,3 +397,16 @@ describe("Authorization problems", () => {
     ).rejects.toThrow();
   });
 });
+
+describe("Participation waiver", () => {
+  it("is required only once reviewed + enabled, and the acceptance is recorded", async () => {
+    const day = DateTime.fromISO(targetDate).plus({ days: 5 }).toISODate()!;
+    await settings.setSetting("policies", { waiverText: "Draft waiver text.", waiverReviewed: true, waiverEnabled: true });
+    await expect(svc.createBookingRequest(baseRequest({ startAt: at("15:00", CHI, day) }))).rejects.toThrow(/waiver/);
+    const b = await svc.createBookingRequest(baseRequest({ startAt: at("15:00", CHI, day), waiverAccepted: true }));
+    expect(b.waiverAcceptedAt).toBeInstanceOf(Date);
+    await settings.setSetting("policies", { waiverEnabled: false });
+    const b2 = await svc.createBookingRequest(baseRequest({ startAt: at("17:00", CHI, day) }));
+    expect(b2.waiverAcceptedAt).toBeNull();
+  });
+});

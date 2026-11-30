@@ -17,7 +17,7 @@ import { DateTime } from "luxon";
 
 export type ActionState = { ok: boolean; message: string; warning?: string } | null;
 
-const publicPaths = ["/", "/about", "/career", "/coaching", "/training", "/media", "/contact", "/book", "/privacy"];
+const publicPaths = ["/", "/about", "/career", "/coaching", "/training", "/media", "/contact", "/book", "/privacy", "/waiver"];
 function revalidatePublic() {
   for (const p of publicPaths) revalidatePath(p);
 }
@@ -314,7 +314,9 @@ export async function saveProfile(_prev: ActionState, fd: FormData): Promise<Act
 
 export async function saveAnnouncement(_prev: ActionState, fd: FormData): Promise<ActionState> {
   await requireAdmin();
-  await setSetting("announcement", { enabled: b(fd, "enabled"), message: s(fd, "message"), linkLabel: s(fd, "linkLabel"), linkHref: s(fd, "linkHref") });
+  const linkHref = s(fd, "linkHref");
+  if (linkHref && !/^(\/(?!\/)|https:\/\/)/.test(linkHref)) return { ok: false, message: "Links must start with / (a page on this site) or https://" };
+  await setSetting("announcement", { enabled: b(fd, "enabled"), message: s(fd, "message"), linkLabel: s(fd, "linkLabel"), linkHref });
   revalidatePublic();
   return { ok: true, message: "Announcement saved." };
 }

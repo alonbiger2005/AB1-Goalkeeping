@@ -1,36 +1,97 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AB1 Goalkeeping
 
-## Getting Started
+The official website and booking platform for **AB1 Goalkeeping**, the goalkeeper-coaching business of Alon Biger.
 
-First, run the development server:
+> **Train with purpose. Play with confidence.**
+
+It is three things in one:
+
+1. **Athlete portfolio**: biography, an interactive playing-career timeline with source-linked verified achievements, and media.
+2. **Coaching portfolio**: coaching experience and the AB1 Method.
+3. **Booking business**: programs and pricing, a live booking-request flow checked against the coach's rules and Google Calendar, coach approval, email notifications and pay-after-training via Venmo. There is no online checkout.
+
+## Stack
+
+| Layer | Choice |
+| --- | --- |
+| Framework | Next.js 16 (App Router), React 19, TypeScript |
+| Styling | Tailwind CSS 4, design tokens in `src/app/globals.css` |
+| Animation | Motion for React; CSS scroll-driven reveals |
+| Database | PostgreSQL via Drizzle ORM (Supabase-compatible; RLS enabled) |
+| Auth (admin) | bcrypt passwords + signed HTTP-only session cookie (jose) |
+| Scheduling | Google Calendar API v3 (OAuth 2.0, FreeBusy, events, push channels) |
+| Email | Resend REST API (every attempt logged in the dashboard) |
+| Media storage | Supabase Storage (local `public/uploads` in development only) |
+| Hosting | Vercel (cron for calendar reconciliation) |
+| Tests | Vitest (unit + integration with a Google/Resend mock), Playwright + axe (e2e/a11y) |
+
+## Quick start (local)
+
+Prerequisites: Node 22+, PostgreSQL 15+.
+
+```bash
+npm install
+```
+
+```bash
+cp .env.example .env.local
+```
+
+Edit `.env.local` and set at least `DATABASE_URL`, `SESSION_SECRET`, `TOKEN_ENCRYPTION_KEY` and `CONTACT_EMAIL`. The variables are explained in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#environment-variables).
+
+```bash
+npm run db:migrate
+```
+
+```bash
+npm run db:seed
+```
+
+```bash
+ADMIN_EMAIL=you@example.com ADMIN_NAME="Alon Biger" npm run admin:create
+```
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000. The dashboard is at http://localhost:3000/admin.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Online booking stays **closed** until the coach sets a session length and weekly hours in **Admin → Availability**. By default it also needs Google Calendar connected (see [docs/GOOGLE_CALENDAR_SETUP.md](docs/GOOGLE_CALENDAR_SETUP.md)).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Scripts
 
-## Learn More
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` / `build` / `start` | Next.js |
+| `npm run typecheck` | TypeScript |
+| `npm run lint` | ESLint |
+| `npm test` | Unit + integration tests (needs a disposable Postgres DB, default `ab1_test`) |
+| `npm run test:e2e` | Resets the `ab1_e2e` DB, builds, runs Playwright (public pages, a11y, full booking journey) |
+| `npm run db:generate` / `db:migrate` / `db:seed` | Database |
+| `npm run admin:create` | Create or reset an admin account (password hashed with bcrypt) |
+| `python3 -I scripts/prepare-logo.py` | Regenerate brand assets from the approved logo |
 
-To learn more about Next.js, take a look at the following resources:
+## Documentation
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- [Architecture](docs/ARCHITECTURE.md)
+- [Brand guidelines](docs/BRAND_GUIDELINES.md)
+- [Google Calendar setup](docs/GOOGLE_CALENDAR_SETUP.md)
+- [Email setup](docs/EMAIL_SETUP.md)
+- [Booking workflow](docs/BOOKING_WORKFLOW.md)
+- [Admin guide](docs/ADMIN_GUIDE.md)
+- [Deployment](docs/DEPLOYMENT.md)
+- [Research sources](docs/RESEARCH_SOURCES.md) and the research library in [`research/`](research/)
+- [**Founder approval & action checklist**](docs/FOUNDER_APPROVAL_REQUIRED.md)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Current status (honest summary)
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Area | Status |
+| --- | --- |
+| Public website (9 pages + booking status page) | Built. Verified in a production build; passes axe (WCAG A/AA serious/critical) and mobile overflow checks |
+| Booking requests, approval, propose/reschedule/cancel, payments | Built and tested (integration + browser e2e) |
+| Google Calendar integration | Implemented and tested end to end **against a protocol-faithful mock** of Google's OAuth and Calendar APIs. **Not yet connected to the real Google account.** That needs Google Cloud OAuth credentials and the founder's own authorization (see the setup doc) |
+| Email notifications | Implemented and tested against a mock Resend API. **Not delivering real email yet.** That needs a Resend API key and a verified sending domain. Until then, every notification is recorded in Admin → Email log as "skipped no provider" |
+| SMS | Not automated. The site provides `tel:` and `sms:` links only |
+| Payments | Venmo after training, recorded manually by the coach. No Stripe or online checkout by design |
+| Deployment | Not deployed; nothing purchased. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) |

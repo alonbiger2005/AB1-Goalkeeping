@@ -5,6 +5,7 @@ import { VerifiedBadge } from "@/components/ui/Section";
 
 type Entry = {
   id: string;
+  verification: string;
   organization: string;
   team: string | null;
   periodLabel: string;
@@ -21,7 +22,8 @@ type Video = { id: string; title: string; embedUrl: string; category: string };
 
 /** Interactive timeline: rail of stages + detail panel; deep-linkable via #id. */
 export function CareerTimeline({ entries, videos }: { entries: Entry[]; videos: Video[] }) {
-  const [active, setActive] = useState(entries[entries.length - 1]?.id ?? entries[0]?.id);
+  // Open on the most recent stage backed by official sources.
+  const [active, setActive] = useState(([...entries].reverse().find((e) => e.verification === "verified") ?? entries[entries.length - 1])?.id);
   const reduce = useReducedMotion();
   useEffect(() => {
     const fromHash = () => {
@@ -43,7 +45,7 @@ export function CareerTimeline({ entries, videos }: { entries: Entry[]; videos: 
           {entries.map((e) => {
             const on = e.id === entry.id;
             return (
-              <li key={e.id} id={e.id} className="shrink-0 scroll-mt-28 lg:relative lg:pl-8">
+              <li key={e.id} id={e.id} role="presentation" className="shrink-0 scroll-mt-28 lg:relative lg:pl-8">
                 <span
                   className={`absolute -left-[9px] top-6 hidden h-4 w-4 rotate-45 border-2 transition-colors lg:block ${on ? "border-volt bg-volt" : "border-line bg-ink"}`}
                   aria-hidden
@@ -110,15 +112,15 @@ export function CareerTimeline({ entries, videos }: { entries: Entry[]; videos: 
               {entry.stats.length > 0 && (
                 <div>
                   <h3 className="eyebrow mb-4">Statistics</h3>
-                  <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                     {entry.stats.map((s) => (
-                      <div key={s.label} className="rounded-xl border border-line bg-ink p-4">
-                        <dd className="display text-4xl text-volt">{s.value}</dd>
-                        <dt className="mt-1 text-sm font-semibold">{s.label}</dt>
-                        {s.context && <p className="mt-0.5 text-xs text-mute">{s.context}</p>}
-                      </div>
+                      <li key={s.label} className="rounded-xl border border-line bg-ink p-4">
+                        <span className="display block text-4xl text-volt">{s.value}</span>
+                        <span className="mt-1 block text-sm font-semibold">{s.label}</span>
+                        {s.context && <span className="mt-0.5 block text-xs text-mute">{s.context}</span>}
+                      </li>
                     ))}
-                  </dl>
+                  </ul>
                 </div>
               )}
 

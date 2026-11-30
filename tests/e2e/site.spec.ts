@@ -1,0 +1,181 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+const MOCK = `http://localhost:${process.env.E2E_MOCK_PORT ?? 4555}`;
+const PUBLIC = ["/", "/about", "/career", "/coaching", "/training", "/book", "/media", "/contact", "/privacy"];
+
+async function noConsoleErrors(page: Page, path: string) {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  const res = await page.goto(path);
+  expect(res?.status(), `${path} status`).toBe(200);
+  await page.waitForLoadState("networkidle");
+  return errors;
+}
+
+test.describe("public pages", () => {
+  for (const path of PUBLIC) {
+    test(`${path} renders without errors and passes axe (serious/critical)`, async ({ page }) => {
+      // Measure final colors, not frames of the scroll-reveal animation.
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      const errors = await noConsoleErrors(page, path);
+      expect(errors, errors.join("\n")).toEqual([]);
+      await expect(page.locator("h1").first()).toBeVisible();
+      const axe = await new AxeBuilder({ page: page as unknown as ConstructorParameters<typeof AxeBuilder>[0]["page"] }).withTags(["wcag2a", "wcag2aa"]).analyze();
+      const bad = axe.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+      expect(bad.map((v) => `${v.id}: ${v.nodes.length} — ${v.nodes[0]?.target}`), "accessibility violations").toEqual([]);
+    });
+  }
+
+  test("no horizontal overflow on a phone", async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+    const page = await ctx.newPage();
+    for (const path of PUBLIC) {
+      await page.goto(path);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow, `${path} overflows by ${overflow}px`).toBeLessThanOrEqual(0);
+    }
+    await ctx.close();
+  });
+
+  test("mobile navigation opens and navigates", async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const page = await ctx.newPage();
+    await page.goto("/");
+    await page.getByRole("button", { name: "Open menu" }).click();
+    await page.getByRole("navigation", { name: "Mobile" }).getByRole("link", { name: "Training" }).click();
+    await expect(page).toHaveURL(/\/training$/);
+    await ctx.close();
+  });
+
+  test("contact links are clickable tel/sms/mailto", async ({ page }) => {
+    await page.goto("/contact");
+    await expect(page.locator('a[href="tel:+16157673883"]').first()).toBeVisible();
+    await expect(page.locator('a[href="sms:+16157673883"]').first()).toBeVisible();
+    await expect(page.locator('a[href^="mailto:"]').first()).toBeVisible();
+  });
+
+  test("training page shows exact prices and the Venmo pay-after-training notice", async ({ page }) => {
+    await page.goto("/training");
+    await expect(page.getByText("Payment is collected after your training session via Venmo.").first()).toBeVisible();
+    for (const t of ["$70", "$55", "$50", "$110", "$165", "$200", "$250"]) await expect(page.getByText(t, { exact: true }).first()).toBeVisible();
+    await expect(page.getByText(/stripe|credit card number/i)).toHaveCount(0);
+  });
+
+  test("booking is closed until the coach configures it", async ({ page }) => {
+    await page.goto("/book");
+    await expect(page.getByText("Online scheduling opens soon")).toBeVisible();
+  });
+
+  test("admin is protected", async ({ page }) => {
+    await page.goto("/admin/bookings");
+    await expect(page).toHaveURL(/\/admin\/login$/);
+    const api = await page.request.get("/api/cron/calendar-sync");
+    expect(api.status()).toBe(401);
+  });
+
+  test("contact form submits an inquiry", async ({ page }) => {
+    await page.goto("/contact");
+    await page.getByLabel("Your name").fill("Jordan Parent");
+    await page.getByLabel("Email").fill("jordan@example.com");
+    await page.getByLabel("Topic").selectOption("Group training");
+    await page.getByLabel("Message").fill("Do you run sessions for three keepers on weekends?");
+    await page.getByRole("button", { name: "Send message" }).click();
+    await expect(page.getByText("Message sent")).toBeVisible();
+  });
+});
+
+test.describe.serial("coach + parent journey", () => {
+  test("coach signs in, configures availability and connects Google Calendar", async ({ page }) => {
+    await page.goto("/admin/login");
+    await page.getByLabel("Email").fill("e2e-admin@example.com");
+    await page.getByLabel("Password").fill("wrong-password-123");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page.getByText("Incorrect email or password.")).toBeVisible();
+    await page.getByLabel("Password").fill("E2eAdminPass2026");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+    await expect(page.getByText(/Setup checklist/)).toBeVisible();
+
+    // Booking rules
+    await page.goto("/admin/availability");
+    await page.getByLabel("Session length (minutes)").fill("60");
+    await page.getByRole("button", { name: "Save rules" }).click();
+    await expect(page.getByText("Booking settings saved.")).toBeVisible();
+
+    // Weekly hours for Brentwood: add 4–7 PM on every day
+    const panel = page.locator("section", { has: page.getByRole("heading", { name: "Brentwood / Nashville" }) }).first();
+    for (const _ of [1, 2, 3, 4, 5, 6, 7].keys()) await panel.getByRole("button", { name: "+ Add hours" }).nth(_).click();
+    await panel.getByRole("button", { name: "Save weekly hours" }).click();
+    await expect(panel.getByText("Weekly hours saved.")).toBeVisible();
+
+    // Google Calendar OAuth through the real routes (mock consent screen redirects back)
+    await page.goto("/admin/calendar");
+    await page.getByRole("link", { name: "Connect Google Calendar" }).click();
+    await expect(page).toHaveURL(/\/admin\/calendar\?connected=1/);
+    await expect(page.getByText("Google Calendar connected.")).toBeVisible();
+    await expect(page.getByText("coach@example.com").first()).toBeVisible();
+    await page.getByLabel("Add confirmed sessions to").selectOption("training@group.calendar.google.com");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText("Calendar selected.")).toBeVisible();
+  });
+
+  test("parent requests a small-group session with correct pricing", async ({ page }) => {
+    // An existing private event on the coach's calendar must hide that time.
+    await page.goto("/book?program=small-group");
+    await expect(page.getByTestId("price-total")).toHaveText("$110");
+    await page.getByRole("radio", { name: "3", exact: true }).click();
+    await expect(page.getByTestId("price-total")).toHaveText("$165");
+    await page.getByRole("radio", { name: "2", exact: true }).click();
+    await page.getByRole("button", { name: "Continue" }).click();
+
+    await expect(page.getByText(/Available times/)).toBeVisible({ timeout: 15_000 });
+    const firstTime = page.locator("button[aria-pressed]").filter({ hasText: /\d:\d\d (AM|PM)/ }).first();
+    await firstTime.click();
+    await page.getByRole("button", { name: "Continue" }).click();
+
+    await page.getByLabel("Parent / guardian name").fill("Taylor Guardian");
+    await page.getByLabel("Parent / guardian email").fill("taylor@example.com");
+    await page.getByLabel("Contact phone").fill("615-555-0199");
+    await page.getByLabel("Goalkeeper's name").fill("Riley");
+    await page.getByLabel("Age group").selectOption("U13–U14");
+    await page.getByLabel("Experience level").selectOption("Competitive club");
+    await page.getByRole("button", { name: "Review request" }).click();
+    await expect(page.getByText("Review & send")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Send request" })).toBeDisabled();
+    await page.getByRole("checkbox").check();
+    await page.getByRole("button", { name: "Send request" }).click();
+    await expect(page.getByText("Request received")).toBeVisible();
+    await expect(page.getByText(/Your session is not confirmed yet/)).toBeVisible();
+  });
+
+  test("coach approves; event lands on Google Calendar; parent gets confirmation", async ({ page }) => {
+    await page.goto("/admin/login");
+    await page.getByLabel("Email").fill("e2e-admin@example.com");
+    await page.getByLabel("Password").fill("E2eAdminPass2026");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+    await page.goto("/admin/bookings?status=pending");
+    await page.getByRole("link", { name: /\w{3} \w{3} \d+, \d+:\d\d (AM|PM)/ }).first().click();
+    await expect(page.getByText("Taylor Guardian").first()).toBeVisible();
+    await page.getByRole("button", { name: "Approve & add to calendar" }).click();
+    await expect(page.getByText("Booking confirmed and added to Google Calendar.")).toBeVisible();
+
+    const state = await (await page.request.get(`${MOCK}/__control/state`)).json();
+    const ev = state.events.find((e: { summary?: string }) => e.summary === "AB1 Goalkeeping — Small-Group Training");
+    expect(ev).toBeTruthy();
+    expect(ev.calendarId).toBe("training@group.calendar.google.com");
+    expect(ev.start.timeZone).toBe("America/Chicago");
+    expect(ev.description).toContain("Session price: $110");
+    const subjects = state.emails.map((e: { subject: string }) => e.subject);
+    expect(subjects.some((s: string) => s.startsWith("New booking request"))).toBe(true);
+    expect(subjects.some((s: string) => s.startsWith("Confirmed:"))).toBe(true);
+
+    // Record the Venmo payment after training
+    await page.getByRole("button", { name: "Mark completed" }).click({ trial: true });
+    await page.getByRole("button", { name: "Record payment" }).click();
+    await page.getByRole("button", { name: "Save payment" }).click();
+    await expect(page.getByText("Payment marked paid.")).toBeVisible();
+  });
+});

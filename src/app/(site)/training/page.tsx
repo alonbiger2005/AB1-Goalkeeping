@@ -159,7 +159,7 @@ export default async function TrainingPage() {
               "@context": "https://schema.org",
               "@type": "FAQPage",
               mainEntity: faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
-            }),
+            }).replace(/</g, "\\u003c"),
           }}
         />
       </Section>

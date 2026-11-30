@@ -59,7 +59,7 @@ export default async function BookingDetail({ params }: { params: Promise<{ id: 
         <div className="space-y-6 xl:col-span-2">
           <Panel title="Session">
             <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
-              <Item k="Requested time" v={when(b.startAt)} />
+              <Item k={["pending", "proposed", "declined"].includes(b.status) ? "Requested time" : "Session time"} v={when(b.startAt)} />
               {b.proposedStartAt && <Item k="Proposed time" v={when(b.proposedStartAt)} />}
               <Item k="Program" v={`${b.programName} · ${b.playerCount} goalkeeper${b.playerCount > 1 ? "s" : ""}`} />
               <Item k="Price" v={`${formatUSD(b.totalCents)} (${formatUSD(b.pricePerPlayerCents)} per goalkeeper)`} />

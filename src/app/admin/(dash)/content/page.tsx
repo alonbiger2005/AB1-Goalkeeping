@@ -102,7 +102,7 @@ export default async function ContentPage() {
                   <textarea name="waiverText" rows={6} defaultValue={policies.waiverText} className="field" />
                 </Field>
                 <Toggle name="waiverReviewed" label="Waiver has been legally reviewed" defaultChecked={policies.waiverReviewed} />
-                <Toggle name="waiverEnabled" label="Require waiver acknowledgment (coming with waiver workflow)" defaultChecked={policies.waiverEnabled} />
+                <Toggle name="waiverEnabled" label="Require families to accept the waiver when booking" defaultChecked={policies.waiverEnabled} />
                 <Submit>Save policies</Submit>
               </AdminForm>
             </Panel>

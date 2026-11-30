@@ -124,6 +124,7 @@ body {
   .btn-outline {
     border: 2px solid rgb(255 255 255 / 0.85);
     color: #fff;
+    clip-path: none; /* a slanted clip would cut off the side borders */
   }
   .btn-outline:hover {
     border-color: var(--color-volt);
