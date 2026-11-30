@@ -215,3 +215,18 @@ body {
     transform: none;
   }
 }
+
+/* Hero artwork entrance: transform only, so the image is visible from the first frame */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-art-in {
+    animation: ab1-hero-in 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.15s both;
+  }
+}
+@keyframes ab1-hero-in {
+  from {
+    transform: translateX(40px) rotate(-2deg);
+  }
+  to {
+    transform: none;
+  }
+}

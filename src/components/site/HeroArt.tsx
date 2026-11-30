@@ -1,17 +1,13 @@
-"use client";
 import Image from "next/image";
-import { motion, useReducedMotion } from "motion/react";
 
-/** Hero visual: the approved logo artwork (or a founder-supplied hero photo). */
+/**
+ * Hero visual: the approved logo artwork (or a founder-supplied hero photo).
+ * Animated with CSS (transform only, so it is visible and paintable at once and
+ * renders identically on server and client; disabled for reduced motion).
+ */
 export function HeroArt({ heroImageUrl }: { heroImageUrl?: string }) {
-  const reduce = useReducedMotion();
   return (
-    <motion.div
-      className="relative mx-auto w-full max-w-[640px]"
-      initial={reduce ? false : { opacity: 0, x: 40, rotate: -2 }}
-      animate={{ opacity: 1, x: 0, rotate: 0 }}
-      transition={{ duration: 0.9, ease: [0.2, 0.7, 0.2, 1], delay: 0.15 }}
-    >
+    <div className="hero-art-in relative mx-auto w-full max-w-[320px] sm:max-w-[460px] lg:max-w-[640px]">
       <div className="absolute inset-[12%] rounded-full bg-volt/25 blur-[90px]" aria-hidden />
       {heroImageUrl ? (
         <div className="relative overflow-hidden rounded-3xl border border-line">
@@ -27,11 +23,12 @@ export function HeroArt({ heroImageUrl }: { heroImageUrl?: string }) {
           alt="AB1 Goalkeeping logo — Alon Biger making an extended diving save"
           width={1226}
           height={1156}
-          priority
-          sizes="(min-width: 1024px) 640px, 92vw"
+          preload
+          loading="eager"
+          sizes="(min-width: 1024px) 640px, (min-width: 640px) 460px, 320px"
           className="relative h-auto w-full drop-shadow-[0_30px_60px_rgba(0,0,0,0.6)]"
         />
       )}
-    </motion.div>
+    </div>
   );
 }

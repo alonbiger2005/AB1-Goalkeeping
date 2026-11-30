@@ -99,7 +99,7 @@ export default async function HomePage() {
         >
           AB1
         </div>
-        <div className="mx-auto grid min-h-[100svh] max-w-7xl items-center gap-10 px-4 pb-16 pt-28 sm:px-6 md:pt-32 lg:grid-cols-12 lg:px-8">
+        <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 pb-14 pt-28 sm:px-6 md:pt-32 lg:min-h-[100svh] lg:grid-cols-12 lg:px-8">
           <div className="lg:col-span-6">
             <Reveal>
               <p className="eyebrow mb-5">Goalkeeper training · Tennessee</p>
@@ -152,19 +152,20 @@ export default async function HomePage() {
       <Section id="meet-alon">
         <div className="grid items-center gap-14 lg:grid-cols-12">
           <Reveal className="lg:col-span-5">
-            <div className="relative">
-              <div className="absolute -inset-3 -skew-y-2 rounded-2xl bg-volt" aria-hidden />
+            <div className="relative mx-auto w-full max-w-[300px] sm:max-w-sm lg:max-w-none">
+              <div className="absolute -inset-2 -skew-y-2 rounded-2xl bg-volt sm:-inset-3" aria-hidden />
               <div className="relative overflow-hidden rounded-2xl border border-line bg-paper">
                 {profile.portraitImageUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={profile.portraitImageUrl} alt={`${profile.name}, goalkeeper and founder of AB1 Goalkeeping`} className="aspect-[4/5] w-full object-cover" />
+                  <img src={profile.portraitImageUrl} alt={`${profile.name}, goalkeeper and founder of AB1 Goalkeeping`} className="aspect-square w-full object-cover lg:aspect-[4/5]" />
                 ) : (
                   <Image
                     src="/brand/ab1-logo-transparent.webp"
                     alt="AB1 Goalkeeping illustration of Alon Biger making a diving save"
                     width={1208}
                     height={1138}
-                    className="aspect-[4/5] w-full object-contain p-8"
+                    sizes="(min-width: 1024px) 480px, 300px"
+                    className="aspect-square w-full object-contain p-5 lg:aspect-[4/5] lg:p-8"
                   />
                 )}
               </div>

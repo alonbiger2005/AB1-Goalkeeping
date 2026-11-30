@@ -41,7 +41,7 @@ export default async function AboutPage() {
         <div className="grid gap-14 lg:grid-cols-12">
           <aside className="lg:col-span-4">
             <div className="lg:sticky lg:top-28">
-              <div className="overflow-hidden rounded-2xl border border-line bg-paper">
+              <div className="mx-auto max-w-[300px] overflow-hidden rounded-2xl border border-line bg-paper sm:max-w-sm lg:max-w-none">
                 {profile.portraitImageUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={profile.portraitImageUrl} alt={`Portrait of ${profile.name}`} className="aspect-[4/5] w-full object-cover" />
