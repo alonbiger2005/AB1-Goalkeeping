@@ -243,3 +243,66 @@ body {
     cursor: pointer;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Interactive cards: "pop-up" hover + whole-card click targets         */
+/* ------------------------------------------------------------------ */
+@layer components {
+  /* Raise the card with a volt glow on hover/focus (pointer devices only). */
+  .lift {
+    position: relative;
+    transition:
+      transform 0.22s cubic-bezier(0.2, 0.7, 0.2, 1),
+      box-shadow 0.22s ease,
+      border-color 0.22s ease,
+      background-color 0.22s ease;
+  }
+  /* The card's main link covers the whole card, so any spot is clickable. */
+  .stretched-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+  }
+  /* Secondary links/buttons inside a stretched card stay independently clickable. */
+  .above-stretch {
+    position: relative;
+    z-index: 2;
+  }
+}
+/* State rules are unlayered on purpose so they beat border/shadow utilities
+   (e.g. border-line) that the same elements carry. */
+@media (hover: hover) {
+  .lift:hover {
+    transform: translateY(-5px);
+    border-color: var(--color-volt);
+    box-shadow:
+      0 22px 44px -20px rgb(196 242 0 / 0.4),
+      0 0 0 1px rgb(196 242 0 / 0.55);
+    z-index: 1;
+  }
+}
+.lift:focus-within:has(:focus-visible),
+.lift:focus-visible {
+  border-color: var(--color-volt);
+  box-shadow: 0 0 0 2px rgb(196 242 0 / 0.75);
+  z-index: 1;
+}
+.lift:active {
+  transform: translateY(-2px) scale(0.995);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lift,
+  .lift:hover,
+  .lift:active {
+    transform: none !important;
+  }
+}
+
+/* Hero save → logo video: never shown to reduced-motion users */
+@media (prefers-reduced-motion: reduce) {
+  .hero-video {
+    display: none;
+  }
+}

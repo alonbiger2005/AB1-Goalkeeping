@@ -12,7 +12,7 @@ export function youtubeId(embedUrl: string): string | null {
  * button; the (heavy) player iframe loads only after the visitor clicks.
  * Other providers (Vimeo, Hudl) fall back to a lazy iframe.
  */
-export function VideoEmbed({ embedUrl, title }: { embedUrl: string; title: string }) {
+export function VideoEmbed({ embedUrl, title, stretch = false }: { embedUrl: string; title: string; stretch?: boolean }) {
   const [playing, setPlaying] = useState(false);
   const id = youtubeId(embedUrl);
   if (!id || playing) {
@@ -35,16 +35,19 @@ export function VideoEmbed({ embedUrl, title }: { embedUrl: string; title: strin
     <button
       type="button"
       onClick={() => setPlaying(true)}
-      className="group relative block aspect-video w-full overflow-hidden rounded-xl border border-line bg-black"
+      // stretch: the button's ::after covers the whole surrounding card
+      className={`group block w-full ${stretch ? "stretched-link" : ""}`}
       aria-label={`Play video: ${title}`}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`} alt="" loading="lazy" className="h-full w-full object-cover opacity-80 transition-opacity group-hover:opacity-100" />
-      <span className="absolute inset-0 flex items-center justify-center" aria-hidden>
-        <span className="flex h-16 w-16 items-center justify-center rounded-full bg-volt text-ink shadow-lg transition-transform group-hover:scale-110">
-          <svg viewBox="0 0 24 24" className="ml-1 h-7 w-7" fill="currentColor">
-            <path d="M8 5v14l11-7z" />
-          </svg>
+      <span className="relative block aspect-video w-full overflow-hidden rounded-xl border border-line bg-black">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`} alt="" loading="lazy" className="h-full w-full object-cover opacity-80 transition-opacity group-hover:opacity-100" />
+        <span className="absolute inset-0 flex items-center justify-center" aria-hidden>
+          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-volt text-ink shadow-lg transition-transform group-hover:scale-110">
+            <svg viewBox="0 0 24 24" className="ml-1 h-7 w-7" fill="currentColor">
+              <path d="M8 5v14l11-7z" />
+            </svg>
+          </span>
         </span>
       </span>
     </button>

@@ -22,15 +22,18 @@ export function ProgramCards({ programs, durationMinutes, detailed = false }: { 
         return (
           <Reveal key={p.id} delay={i * 0.08}>
             <article
-              className={`relative flex h-full flex-col overflow-hidden rounded-2xl border p-7 ${
+              className={`lift group flex h-full flex-col overflow-hidden rounded-2xl border p-7 ${
                 featured ? "border-volt bg-coal shadow-[0_0_0_1px_rgba(196,242,0,0.4),0_30px_80px_-30px_rgba(196,242,0,0.35)]" : "border-line bg-coal"
               }`}
             >
+              {/* Whole card books this program (the slanted button clip can't host a stretched link).
+                  Hidden from assistive tech: the visible button below is the accessible link. */}
+              <Link href={`/book?program=${p.slug}`} className="absolute inset-0 z-[1] rounded-2xl" aria-hidden tabIndex={-1} />
               {featured && (
                 <span className="absolute right-5 top-5 rounded-full bg-volt px-3 py-1 text-xs font-bold uppercase tracking-wider text-ink">Most personal</span>
               )}
               <p className="eyebrow">{playerRange(p)}</p>
-              <h3 className="display mt-3 text-4xl">{p.name}</h3>
+              <h3 className="display mt-3 text-4xl transition-colors group-hover:text-volt">{p.name}</h3>
               {p.tagline && <p className="mt-2 text-white/60">{p.tagline}</p>}
               <div className="mt-6 flex items-end gap-2">
                 <span className="display text-7xl text-volt">{formatUSD(p.pricePerPlayerCents)}</span>
@@ -51,7 +54,7 @@ export function ProgramCards({ programs, durationMinutes, detailed = false }: { 
                 ))}
               </ul>
               <div className="mt-auto pt-8">
-                <Link href={`/book?program=${p.slug}`} className={`btn w-full ${featured ? "btn-primary" : "btn-outline"}`}>
+                <Link href={`/book?program=${p.slug}`} className={`btn above-stretch w-full ${featured ? "btn-primary" : "btn-outline"}`}>
                   Book {p.name.replace(" Training", "")}
                 </Link>
               </div>
@@ -68,7 +71,7 @@ export function MethodGrid({ pillars, approved, light = false }: { pillars: { ti
     <>
       <ol className="grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
         {pillars.map((p, i) => (
-          <li key={p.title} className={`group relative p-7 ${light ? "bg-white text-ink" : "bg-coal"}`}>
+          <li key={p.title} className={`lift group p-7 ${light ? "bg-white text-ink" : "bg-coal"}`}>
             <Reveal delay={i * 0.05}>
               <span className="display text-6xl text-volt/90 transition-colors group-hover:text-volt" aria-hidden>
                 {String(i + 1).padStart(2, "0")}
@@ -130,7 +133,7 @@ export function ContactCards({ profile }: { profile: Profile }) {
           key={it.label}
           href={it.href}
           {...(it.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-          className="card group flex items-center gap-4 p-5 transition-colors hover:border-volt"
+          className="card lift group flex items-center gap-4 p-5"
         >
           <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-volt/10 text-volt group-hover:bg-volt group-hover:text-ink">
             <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" aria-hidden>

@@ -29,7 +29,7 @@ export default async function CoachingPage() {
         <div className="space-y-6">
           {coaching.map((c, i) => (
             <Reveal key={c.id}>
-              <article className="card grid gap-6 p-7 md:grid-cols-12 md:p-10">
+              <article className="card lift grid gap-6 p-7 md:grid-cols-12 md:p-10">
                 <div className="md:col-span-1">
                   <span className="display text-6xl text-volt">{String(i + 1).padStart(2, "0")}</span>
                 </div>

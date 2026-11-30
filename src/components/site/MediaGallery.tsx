@@ -26,7 +26,7 @@ export function MediaGallery({ items, labels }: { items: Item[]; labels: Record<
             aria-pressed={cat === c}
             data-filter={c}
             onClick={() => setCat(c)}
-            className={`rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${cat === c ? "border-volt bg-volt text-ink" : "border-line text-white/80 hover:border-white"}`}
+            className={`lift rounded-full border px-4 py-2 text-sm font-semibold ${cat === c ? "border-volt bg-volt text-ink" : "border-line text-white/80 hover:border-white"}`}
           >
             {c === "all" ? "All" : labels[c]}
           </button>
@@ -34,13 +34,13 @@ export function MediaGallery({ items, labels }: { items: Item[]; labels: Record<
       </div>
       <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {shown.map((m) => (
-          <li key={m.id} className="card overflow-hidden" data-category={m.category}>
+          <li key={m.id} className="card lift group/card overflow-hidden" data-category={m.category}>
             {m.kind === "video" && m.embedUrl ? (
-              <VideoEmbed embedUrl={m.embedUrl} title={m.title} />
+              <VideoEmbed embedUrl={m.embedUrl} title={m.title} stretch />
             ) : m.url ? (
-              <button type="button" onClick={() => setOpen(m)} className="block w-full" aria-label={`Open image: ${m.title}`}>
+              <button type="button" onClick={() => setOpen(m)} className="stretched-link block w-full overflow-hidden" aria-label={`Open image: ${m.title}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={m.url} alt={m.alt || m.title} loading="lazy" className="aspect-[4/3] w-full object-cover transition-transform duration-500 hover:scale-105" />
+                <img src={m.url} alt={m.alt || m.title} loading="lazy" className="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover/card:scale-105" />
               </button>
             ) : null}
             <div className="p-4">

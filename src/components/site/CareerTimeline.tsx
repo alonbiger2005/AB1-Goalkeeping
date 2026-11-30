@@ -137,7 +137,7 @@ export function CareerTimeline({ entries }: { entries: Entry[] }) {
           <ol
             ref={railRef}
             onKeyDown={onRailKey}
-            className="relative flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-3 [scrollbar-width:thin] sm:px-0 lg:snap-none lg:flex-col lg:gap-0 lg:overflow-visible lg:border-l-2 lg:border-line lg:px-0 lg:pb-0"
+            className="relative flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-3 pt-2 [scrollbar-width:thin] sm:px-0 lg:snap-none lg:flex-col lg:gap-0 lg:overflow-visible lg:border-l-2 lg:border-line lg:px-0 lg:pb-0"
             role="tablist"
             aria-label="Career stages"
           >
@@ -167,7 +167,7 @@ export function CareerTimeline({ entries }: { entries: Entry[] }) {
                           .matches,
                       })
                     }
-                    className={`group w-56 cursor-pointer rounded-xl border px-5 py-4 text-left transition-[background-color,border-color,transform] active:scale-[0.98] sm:w-60 lg:w-full ${
+                    className={`lift group w-56 cursor-pointer rounded-xl border px-5 py-4 text-left sm:w-60 lg:w-full ${
                       on
                         ? "border-volt bg-coal shadow-[inset_3px_0_0_0_var(--color-volt)] lg:border-line"
                         : "border-line hover:border-white/40 hover:bg-coal/70 lg:border-transparent"
@@ -266,10 +266,25 @@ export function CareerTimeline({ entries }: { entries: Entry[] }) {
                       {entry.stats.map((s) => (
                         <li
                           key={s.label}
-                          className="rounded-xl border border-line bg-ink p-4"
+                          className="lift group rounded-xl border border-line bg-ink p-4"
                         >
                           <span className="display block text-4xl text-volt">
-                            {s.value}
+                            {s.sourceUrl ? (
+                              <a
+                                href={s.sourceUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="stretched-link"
+                              >
+                                {s.value}
+                                <span className="sr-only">
+                                  {" "}
+                                  {s.label} (opens official source)
+                                </span>
+                              </a>
+                            ) : (
+                              s.value
+                            )}
                           </span>
                           <span className="mt-1 block text-sm font-semibold">
                             {s.label}
@@ -294,7 +309,11 @@ export function CareerTimeline({ entries }: { entries: Entry[] }) {
                       {entry.achievements.map((a) => (
                         <li
                           key={a.text}
-                          className="flex flex-wrap items-start gap-x-3 gap-y-1"
+                          className={`flex flex-wrap items-start gap-x-3 gap-y-1 ${
+                            a.status === "verified" && a.sourceUrl
+                              ? "lift -mx-3 rounded-lg border border-transparent px-3 py-2"
+                              : ""
+                          }`}
                         >
                           <span
                             className="mt-2.5 h-1.5 w-3 shrink-0 -skew-x-12 bg-volt"
@@ -304,7 +323,7 @@ export function CareerTimeline({ entries }: { entries: Entry[] }) {
                             {a.text}
                           </span>
                           {a.status === "verified" && (
-                            <VerifiedBadge href={a.sourceUrl} />
+                            <VerifiedBadge href={a.sourceUrl} stretch />
                           )}
                         </li>
                       ))}
@@ -329,7 +348,7 @@ export function CareerTimeline({ entries }: { entries: Entry[] }) {
                                   credit: m.credit,
                                 })
                               }
-                              className="group block w-full overflow-hidden rounded-xl border border-line"
+                              className="lift group block w-full overflow-hidden rounded-xl border border-line"
                               aria-label={`Enlarge photo: ${m.alt || m.title}`}
                             >
                               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -389,7 +408,7 @@ export function CareerTimeline({ entries }: { entries: Entry[] }) {
                             href={s.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-block rounded-full border border-line px-3 py-1.5 text-sm text-white/75 hover:border-volt hover:text-volt"
+                            className="lift inline-block rounded-full border border-line px-3 py-1.5 text-sm text-white/75 hover:text-volt"
                           >
                             {s.label} ↗
                           </a>
@@ -404,7 +423,7 @@ export function CareerTimeline({ entries }: { entries: Entry[] }) {
                 {idx > 0 ? (
                   <button
                     type="button"
-                    className="group flex min-h-14 cursor-pointer flex-col items-start justify-center rounded-lg border border-line px-4 py-2 text-left transition-colors hover:border-volt"
+                    className="lift group flex min-h-14 cursor-pointer flex-col items-start justify-center rounded-lg border border-line px-4 py-2 text-left"
                     onClick={() => select(idx - 1, { revealPanel: true })}
                   >
                     <span className="text-[11px] font-semibold uppercase tracking-wider text-mute">
@@ -420,7 +439,7 @@ export function CareerTimeline({ entries }: { entries: Entry[] }) {
                 {idx < entries.length - 1 ? (
                   <button
                     type="button"
-                    className="group col-start-2 flex min-h-14 cursor-pointer flex-col items-end justify-center rounded-lg border border-line px-4 py-2 text-right transition-colors hover:border-volt"
+                    className="lift group col-start-2 flex min-h-14 cursor-pointer flex-col items-end justify-center rounded-lg border border-line px-4 py-2 text-right"
                     onClick={() => select(idx + 1, { revealPanel: true })}
                   >
                     <span className="text-[11px] font-semibold uppercase tracking-wider text-mute">

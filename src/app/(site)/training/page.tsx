@@ -116,7 +116,7 @@ export default async function TrainingPage() {
             <SectionHeading eyebrow="Locations" title="Where we train" />
             <ul className="space-y-4">
               {locations.map((l) => (
-                <li key={l.id} className="card p-6">
+                <li key={l.id} className="card lift p-6">
                   <h3 className="display text-3xl">{l.name}</h3>
                   <p className="text-white/70">
                     {l.area} · {zoneLabel(l.timezone)}

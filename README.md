@@ -72,6 +72,7 @@ Online booking stays **closed** until the coach sets a session length and weekly
 | `npm run admin:create` | Create or reset an admin account (password hashed with bcrypt) |
 | `npm run media:sync` | Add or link the curated career photos and highlight videos (`scripts/career-media-data.ts`). Idempotent |
 | `python3 -I scripts/prepare-logo.py` | Regenerate brand assets from the approved logo |
+| `python3 -I scripts/render-save-to-logo.py <save-clip.mov> <out_dir>` | Re-render the hero "save → logo" film and the square social cut from Alon's penalty-save clip (needs ffmpeg, Pillow, NumPy, SciPy). Copy the hero MP4 and poster into `public/media/animation/` |
 
 ## Documentation
 

@@ -26,6 +26,17 @@ The approved AB1 Goalkeeping logo shows Alon's extended diving save, with the bo
 
 **Clear space and minimum size:** keep clear space of at least the height of the "1" around the logo. Minimum widths: full logo 120 px (print 30 mm); horizontal lockup 140 px; AB1 icon 24 px.
 
+## Save → logo animation
+
+The logo was drawn from a real penalty save by Alon. The hero film shows that origin. It starts on the real clip: real time, then half-speed on the dive. It freezes on the full-extension frame with a short volt flash. The logo's diving figure then takes over from where Alon is in the frame and flies into place. The swooshes and the AB1 GOALKEEPING wordmark reveal last, and the film ends on the exact dark-background logo.
+
+- The logo artwork is never redrawn. `scripts/render-save-to-logo.py` splits it into its existing layers (figure, swooshes, wordmark) and only moves, scales and fades them.
+- On the website the static logo is always in the page (for fast loading, search engines and visitors without JavaScript). The film plays once over it, muted, then fades onto the identical logo. A "Replay the save" button follows. Visitors who have reduced motion turned on see only the static logo.
+- Files:
+  - `public/media/animation/save-to-logo-hero.mp4` (1080×1018, about 4 s) and its poster.
+  - `brand/animation/save-to-logo-square.mp4` (1080×1080) for Instagram and other social posts.
+- The source clip (Alon's iPhone recording) is not stored in the repository. Keep the original to re-render.
+
 ## Color
 
 | Token | Hex | Use |

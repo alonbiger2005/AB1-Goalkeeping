@@ -61,7 +61,7 @@ export function PageHero({ eyebrow, title, intro, children }: { eyebrow: string;
   );
 }
 
-export function VerifiedBadge({ href }: { href?: string }) {
+export function VerifiedBadge({ href, stretch = false }: { href?: string; stretch?: boolean }) {
   const inner = (
     <span className="inline-flex items-center gap-1 rounded-full border border-volt/40 bg-volt/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-volt">
       <svg viewBox="0 0 16 16" className="h-3 w-3" aria-hidden fill="currentColor">
@@ -71,7 +71,7 @@ export function VerifiedBadge({ href }: { href?: string }) {
     </span>
   );
   return href ? (
-    <a href={href} target="_blank" rel="noopener noreferrer" title="View official source" className="shrink-0 hover:opacity-80">
+    <a href={href} target="_blank" rel="noopener noreferrer" title="View official source" className={`shrink-0 hover:opacity-80 ${stretch ? "stretched-link" : ""}`}>
       {inner}
       <span className="sr-only"> (opens official source)</span>
     </a>

@@ -79,13 +79,15 @@ export default async function AboutPage() {
             <h3 className="display mt-14 text-4xl">Career path</h3>
             <ol className="mt-6 border-l-2 border-line">
               {career.map((c) => (
-                <li key={c.id} className="relative pb-8 pl-8 last:pb-0">
-                  <span className="absolute -left-[9px] top-1.5 h-4 w-4 rotate-45 border-2 border-volt bg-ink" aria-hidden />
-                  <p className="font-display text-sm font-bold uppercase tracking-widest text-mute">
-                    {c.periodLabel} · {c.country}
-                  </p>
-                  <p className="display mt-1 text-2xl">{c.organization}</p>
-                  <p className="text-white/70">{c.level}</p>
+                <li key={c.id} className="relative pb-4 pl-6 last:pb-0">
+                  <span className="absolute -left-[9px] top-4 h-4 w-4 rotate-45 border-2 border-volt bg-ink" aria-hidden />
+                  <Link href={`/career#${c.id}`} className="lift group block rounded-xl border border-transparent px-3 py-2.5">
+                    <span className="block font-display text-sm font-bold uppercase tracking-widest text-mute">
+                      {c.periodLabel} · {c.country}
+                    </span>
+                    <span className="display mt-1 block text-2xl group-hover:text-volt">{c.organization}</span>
+                    <span className="block text-white/70">{c.level}</span>
+                  </Link>
                 </li>
               ))}
             </ol>

@@ -119,6 +119,63 @@ test.describe("public pages", () => {
     await expect(plays.nth(1)).toHaveAccessibleName(/Ravenwood/);
   });
 
+  test("hero plays the save → logo film once, then rests on the logo with a replay", async ({ page }) => {
+    await page.goto("/");
+    const logo = page.getByRole("img", { name: /AB1 Goalkeeping logo — Alon Biger/ });
+    await expect(logo).toBeVisible(); // static logo is always in the page
+    const video = page.locator("video.hero-video");
+    await expect(video).toHaveAttribute("src", "/media/animation/save-to-logo-hero.mp4");
+    const replay = page.getByRole("button", { name: "Replay the save" });
+    await expect(replay).toBeVisible({ timeout: 10_000 }); // appears when the film ends
+    await expect(video).toHaveCSS("opacity", "0");
+    await replay.click();
+    await expect(video).toHaveCSS("opacity", "1");
+  });
+
+  test("reduced motion skips the hero film", async ({ browser }) => {
+    const ctx = await browser.newContext({ reducedMotion: "reduce" });
+    const page = await ctx.newPage();
+    await page.goto("/");
+    await expect(page.getByRole("img", { name: /AB1 Goalkeeping logo — Alon Biger/ })).toBeVisible();
+    await expect(page.locator("video.hero-video")).toBeHidden();
+    await ctx.close();
+  });
+
+  test("cards lift on hover and the whole card is clickable", async ({ page }) => {
+    await page.goto("/");
+    // Highlight tile: hover lifts it; a click in its corner (not on the text) opens the source.
+    const tile = page.locator('section[aria-label="Career highlights"] li').first();
+    await tile.scrollIntoViewIfNeeded();
+    await tile.hover();
+    await expect(tile).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, -5)");
+    const t = (await tile.boundingBox())!;
+    const [popup] = await Promise.all([page.waitForEvent("popup"), page.mouse.click(t.x + t.width - 8, t.y + t.height - 8)]);
+    expect(popup.url()).toContain("tssaasports.com");
+    await popup.close();
+
+    // Program card: clicking the price area books that program.
+    const card = page.locator("#training article").first();
+    await card.scrollIntoViewIfNeeded();
+    const c = (await card.boundingBox())!;
+    await page.mouse.click(c.x + 24, c.y + 24);
+    await expect(page).toHaveURL(/\/book\?program=/);
+
+    // Career tab: clicking the edge of the tab (not the name) selects it.
+    await page.goto("/career");
+    const tab = page.getByRole("tab").nth(1);
+    const b = (await tab.boundingBox())!;
+    await page.mouse.click(b.x + b.width - 6, b.y + b.height - 6);
+    await expect(tab).toHaveAttribute("aria-selected", "true");
+
+    // About career path: the whole row links to that stage.
+    await page.goto("/about");
+    const row = page.locator('ol a[href^="/career#"]').first();
+    await row.scrollIntoViewIfNeeded();
+    const r = (await row.boundingBox())!;
+    await page.mouse.click(r.x + r.width - 8, r.y + r.height / 2);
+    await expect(page).toHaveURL(/\/career#/);
+  });
+
   test("contact links are clickable tel/sms/mailto", async ({ page }) => {
     await page.goto("/contact");
     await expect(page.locator('a[href="tel:+16157673883"]').first()).toBeVisible();

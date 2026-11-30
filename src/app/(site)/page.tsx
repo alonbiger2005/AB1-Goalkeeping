@@ -134,13 +134,20 @@ export default async function HomePage() {
       <section aria-label="Career highlights" className="border-y border-line bg-coal">
         <ul className="mx-auto grid max-w-7xl grid-cols-2 lg:grid-cols-4">
           {HIGHLIGHTS.map((h, i) => (
-            <li key={h.label} className={`p-6 sm:p-8 ${i % 2 === 1 ? "border-l border-line" : ""} ${i >= 2 ? "border-t border-line lg:border-t-0" : ""} ${i === 2 ? "lg:border-l" : ""}`}>
-              <Reveal delay={i * 0.06}>
+            <li key={h.label} className={`lift group bg-coal ${i % 2 === 1 ? "border-l border-line" : ""} ${i >= 2 ? "border-t border-line lg:border-t-0" : ""} ${i === 2 ? "lg:border-l" : ""}`}>
+              {/* padding lives on the wrapper: its scroll animation makes it the
+                  containing block for the stretched link */}
+              <Reveal delay={i * 0.06} className="h-full p-6 sm:p-8">
                 <p className="display text-5xl text-volt sm:text-6xl">{h.stat}</p>
                 <p className="mt-2 font-semibold leading-snug">{h.label}</p>
                 <p className="mt-1 text-sm text-mute">{h.detail}</p>
-                <a href={h.href} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-xs font-semibold uppercase tracking-wider text-white/50 hover:text-volt">
-                  Official source ↗
+                <a
+                  href={h.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="stretched-link mt-3 inline-block text-xs font-semibold uppercase tracking-wider text-white/50 group-hover:text-volt"
+                >
+                  Official source ↗<span className="sr-only"> for {h.label}</span>
                 </a>
               </Reveal>
             </li>
@@ -225,7 +232,7 @@ export default async function HomePage() {
             return (
               <li key={c.id}>
                 <Reveal delay={i * 0.06} className="h-full">
-                  <Link href={`/career#${c.id}`} className="card group flex h-full flex-col p-6 transition-colors hover:border-volt">
+                  <Link href={`/career#${c.id}`} className="card lift group flex h-full flex-col p-6">
                     <span className="font-display text-sm font-bold uppercase tracking-widest text-mute">{c.periodLabel}</span>
                     <h3 className="display mt-2 text-3xl group-hover:text-volt">{c.organization}</h3>
                     <p className="mt-1 text-sm text-white/60">{c.level}</p>
@@ -258,11 +265,11 @@ export default async function HomePage() {
         <div className="grid gap-6 md:grid-cols-3">
           {coaching.map((c, i) => (
             <Reveal key={c.id} delay={i * 0.08} className="h-full">
-              <article className="card h-full p-7">
+              <Link href="/coaching" className="card lift group block h-full p-7">
                 <p className="eyebrow">{c.role}</p>
-                <h3 className="display mt-3 text-3xl">{c.organization}</h3>
+                <h3 className="display mt-3 text-3xl group-hover:text-volt">{c.organization}</h3>
                 {c.summary && <p className="mt-4 leading-relaxed text-white/75">{c.summary}</p>}
-              </article>
+              </Link>
             </Reveal>
           ))}
         </div>
@@ -295,7 +302,7 @@ export default async function HomePage() {
           <SectionHeading eyebrow="Testimonials" title="What families say" />
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {testimonials.map((t) => (
-              <figure key={t.id} className="card p-7">
+              <figure key={t.id} className="card lift p-7">
                 <blockquote className="text-lg leading-relaxed text-white/90">“{t.quote}”</blockquote>
                 <figcaption className="mt-5 text-sm font-semibold uppercase tracking-wider text-volt">{t.attribution}</figcaption>
               </figure>
