@@ -50,3 +50,6 @@ next-env.d.ts
 
 # Playwright MCP plugin working files
 /.playwright-mcp
+
+# Python
+__pycache__/
