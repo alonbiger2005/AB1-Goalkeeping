@@ -144,8 +144,10 @@ def paste(base: np.ndarray, img: Image.Image, cx: float, cy: float, scale: float
 
 
 # ---------------------------------------------------------------- choreography
-BODY = dict(cx=160.0, cy=458.0, w=190.0)  # Alon's body incl. ball at the freeze frame (source px)
-T_FREEZE = 1.80
+BODY = dict(cx=158.0, cy=458.0, w=190.0)  # Alon's body incl. ball at the freeze frame (source px)
+T_FREEZE = 1.85  # source time where the glove meets the ball (the save itself)
+T_HIT = 1.56  # output time the slow motion reaches the save and freezes
+HOLD = 0.25  # extra beat on the frozen save before the logo takes over
 
 
 def render(size, name):
@@ -165,35 +167,36 @@ def render(size, name):
         if t < 0.9:  # real time, gentle push toward the goal
             k = ease(t / 0.9)
             return lerp(300, 240, k), lerp(450, 455, k), lerp(430, 360, k)
-        k = ease(clamp01((t - 0.9) / 0.95))  # slow-mo + freeze: push in on the dive
+        k = ease(clamp01((t - 0.9) / (0.95 + HOLD)))  # slow-mo + freeze: push in on the save
         return lerp(240, BODY["cx"] + 10, k), lerp(455, BODY["cy"], k), lerp(360, 240, k)
 
     def src_t(t):
         if t < 0.9:
             return 0.62 + t  # real time
-        if t < 1.5:
-            return 1.52 + (t - 0.9) * 0.5  # half speed
+        if t < T_HIT:
+            return 1.52 + (t - 0.9) * 0.5  # half speed, up to the glove on the ball
         return T_FREEZE
 
-    total = 3.95
+    S = HOLD  # everything after the freeze starts this much later
+    total = 3.95 + S
     nframes = int(total * FPS)
     for f in range(nframes):
         t = f / FPS
-        cx, cy, cw = cam(min(t, 1.85))
+        cx, cy, cw = cam(min(t, 1.85 + S))
         photo = grade(crop_camera(src_frame(src_t(t)), cx, cy, cw, size))
         # --- morph: photo fades to ink while the logo figure takes over
-        m = clamp01((t - 1.85) / 0.7)
+        m = clamp01((t - 1.85 - S) / 0.7)
         if m > 0:
             blur = Image.fromarray(photo.astype(np.uint8)).filter(ImageFilter.GaussianBlur(6 * m))
             photo = np.asarray(blur).astype(np.float32)
             photo = photo * (1 - ease(m)) + INK * ease(m)
         frame = photo
         # freeze flash + expanding ring on the save
-        fl = clamp01(1 - (t - 1.5) / 0.22) if t >= 1.5 else 0
+        fl = clamp01(1 - (t - T_HIT) / 0.22) if t >= T_HIT else 0
         if fl > 0:
             frame = frame * (1 - 0.38 * fl) + VOLT * 0.38 * fl
         # where Alon is on screen at the freeze (output px)
-        fcx, fcy, fcw = cam(1.85)
+        fcx, fcy, fcw = cam(1.85 + S)
         fch = fcw * H / W
         fcx = min(max(fcx, fcw / 2), 502 - fcw / 2)
         fcy = min(max(fcy, fch / 2), 914 - fch / 2)
@@ -201,32 +204,32 @@ def render(size, name):
         body_x = W / 2 + (BODY["cx"] - fcx) * scale_out
         body_y = H / 2 + (BODY["cy"] - fcy) * scale_out
         start_scale = BODY["w"] * scale_out / (fig_box[2] - fig_box[0])
-        if t >= 1.55:
-            k = ease(clamp01((t - 1.7) / 0.85))  # flight from Alon's position to the logo position
+        if t >= 1.55 + S:
+            k = ease(clamp01((t - 1.7 - S) / 0.85))  # flight from Alon's position to the logo position
             fig_off_x = (content.width / 2 - (fig_box[0] + fig_box[2]) / 2)
             fig_off_y = (content.height / 2 - (fig_box[1] + fig_box[3]) / 2)
             sc = lerp(start_scale, s_final, k)
             # center the layer so the FIGURE bbox center lands on target
             tx = lerp(body_x, fig_final_c[0], k) + fig_off_x * sc
             ty = lerp(body_y, fig_final_c[1], k) + fig_off_y * sc
-            op = clamp01((t - 1.55) / 0.3)
+            op = clamp01((t - 1.55 - S) / 0.3)
             # swooshes sweep in behind the figure as it lands
-            ar = clamp01((t - 2.35) / 0.45)
+            ar = clamp01((t - 2.35 - S) / 0.45)
             if ar > 0:
                 paste(frame, ARCS, layer_final_c[0], layer_final_c[1] + (1 - ease_out(ar)) * 30, s_final, ease(ar))
             paste(frame, FIG, tx, ty, sc, op)
         # wordmark wipe
-        wd = clamp01((t - 2.55) / 0.55)
+        wd = clamp01((t - 2.55 - S) / 0.55)
         if wd > 0:
             paste(frame, WORD, layer_final_c[0], layer_final_c[1] + (1 - ease_out(wd)) * 18, s_final, 1.0, clip_x=ease_out(wd) * 1.05)
         # settle on the exact website logo
-        st = clamp01((t - 3.25) / 0.3)
+        st = clamp01((t - 3.25 - S) / 0.3)
         if st > 0:
             dc = np.full_like(frame, INK)
             paste(dc, diecut, W / 2, H / 2, s_final)
             frame = frame * (1 - st) + dc * st
         Image.fromarray(np.clip(frame, 0, 255).astype(np.uint8)).save(frames_dir / f"f_{f:04d}.png")
-        if f == int(1.6 * FPS):
+        if f == int((T_HIT + 0.15) * FPS):
             Image.fromarray(np.clip(frame, 0, 255).astype(np.uint8)).save(OUT / f"{name}-freeze.jpg", quality=88)
     first = Image.open(frames_dir / "f_0000.png")
     first.save(OUT / f"{name}-poster.jpg", quality=86)

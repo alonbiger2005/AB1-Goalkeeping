@@ -132,12 +132,32 @@ test.describe("public pages", () => {
     await expect(video).toHaveCSS("opacity", "1");
   });
 
-  test("reduced motion skips the hero film", async ({ browser }) => {
+  test("on a phone the hero film waits until it is scrolled into view, then plays", async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const page = await ctx.newPage();
+    await page.goto("/");
+    const video = page.locator("video.hero-video");
+    await page.waitForTimeout(1500);
+    // below the fold: not started yet, so it can't finish unseen
+    expect(await video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBe(0);
+    await expect(video).toHaveAttribute("data-phase", "waiting");
+    await video.scrollIntoViewIfNeeded();
+    await expect(video).toHaveAttribute("data-phase", "playing");
+    await expect(page.getByRole("button", { name: "Replay the save" })).toBeVisible({ timeout: 10_000 });
+    await ctx.close();
+  });
+
+  test("reduced motion never autoplays the hero film but offers a button", async ({ browser }) => {
     const ctx = await browser.newContext({ reducedMotion: "reduce" });
     const page = await ctx.newPage();
     await page.goto("/");
     await expect(page.getByRole("img", { name: /AB1 Goalkeeping logo — Alon Biger/ })).toBeVisible();
-    await expect(page.locator("video.hero-video")).toBeHidden();
+    const video = page.locator("video.hero-video");
+    const watch = page.getByRole("button", { name: "Watch the save" });
+    await expect(watch).toBeVisible();
+    await expect(video).toHaveCSS("opacity", "0");
+    await watch.click();
+    await expect(video).toHaveAttribute("data-phase", "playing");
     await ctx.close();
   });
 
