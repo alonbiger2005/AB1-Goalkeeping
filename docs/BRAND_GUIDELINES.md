@@ -28,12 +28,12 @@ The approved AB1 Goalkeeping logo shows Alon's extended diving save, with the bo
 
 ## Save → logo animation
 
-The logo was drawn from a real penalty save by Alon. The hero film shows that origin. It starts on the real clip: real time, then half-speed on the dive. It freezes on the moment of the save, with the glove on the ball, under a short volt flash, and holds there for a beat. The logo's diving figure then takes over from where Alon is in the frame and flies into place. The swooshes and the AB1 GOALKEEPING wordmark reveal last, and the film ends on the exact dark-background logo.
+The logo was drawn from a real penalty save by Alon. The hero film shows that origin. It opens on the real clip, with Alon set in his stance, in real time. The dive plays in slow motion and freezes with a short volt flash on the frame where his glove meets the ball. The camera pushes in close on the glove and ball, and the logo figure locks onto Alon's body: ball on ball, glove on glove, boots on boots. Then the camera pulls back from the save into the logo. The footage dissolves, the swooshes and the AB1 GOALKEEPING wordmark appear, and the film ends on the exact dark-background logo (about 5 seconds).
 
 - The logo artwork is never redrawn. `scripts/render-save-to-logo.py` splits it into its existing layers (figure, swooshes, wordmark) and only moves, scales and fades them.
 - On the website the static logo is always in the page (for fast loading, search engines and visitors without JavaScript). The film plays once over it, muted, starting only when the logo is on screen. That matters on phones, where the logo sits below the headline. It then fades onto the identical logo, and a "Replay the save" button follows. If the browser blocks autoplay (for example iPhone Low Power Mode), or the visitor has reduced motion turned on, nothing plays by itself and a "Watch the save" button is shown instead.
 - Files:
-  - `public/media/animation/save-to-logo-hero.mp4` (1080×1018, about 4 s) and its poster.
+  - `public/media/animation/save-to-logo-hero.mp4` (1080×1018, about 5 s) and its poster.
   - `brand/animation/save-to-logo-square.mp4` (1080×1080) for Instagram and other social posts.
 - The source clip (Alon's iPhone recording) is not stored in the repository. Keep the original to re-render.
 

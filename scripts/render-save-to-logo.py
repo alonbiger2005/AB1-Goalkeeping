@@ -1,11 +1,13 @@
 """
 Render the "save → logo" animation from Alon's penalty-save clip.
 
-Real footage of the save (real time, then half-speed slow motion on the dive),
-a freeze on the extended dive with a volt flash, then the APPROVED logo's
-diving figure takes over exactly where Alon is in the frame and flies into
-place, the swooshes and AB1 GOALKEEPING wordmark reveal, and it settles on the
-exact dark-background logo used on the website.
+Real footage of the save: Alon set in his stance in real time, then slow
+motion on the dive, freezing with a volt flash on the frame where the glove
+meets the ball. The camera pushes in on the frozen save, the APPROVED logo's
+diving figure locks exactly onto Alon's body, and the camera pulls back from
+the save into the logo while the footage dissolves, the swooshes and AB1
+GOALKEEPING wordmark reveal, and it settles on the exact dark-background logo
+used on the website.
 
 The logo artwork is never redrawn — it is split into its existing layers
 (figure / swooshes / wordmark) and only moved, scaled and faded.
@@ -35,9 +37,9 @@ VOLT = np.array([196, 242, 0], dtype=np.float32)
 
 # ---------------------------------------------------------------- source frames
 tmp = Path(tempfile.mkdtemp())
-subprocess.run(["ffmpeg", "-v", "error", "-ss", "0.5", "-t", "1.4", "-i", str(SRC), "-vf", "fps=60", str(tmp / "s_%03d.png")], check=True)
+T0 = 0.3  # time of first extracted frame (Alon set in his stance)
+subprocess.run(["ffmpeg", "-v", "error", "-ss", str(T0), "-t", "1.65", "-i", str(SRC), "-vf", "fps=60", str(tmp / "s_%03d.png")], check=True)
 src_files = sorted(tmp.glob("s_*.png"))
-T0 = 0.5  # time of first extracted frame
 
 
 def src_frame(t: float) -> Image.Image:
@@ -47,9 +49,12 @@ def src_frame(t: float) -> Image.Image:
 
 # ---------------------------------------------------------------- logo layers
 trans = Image.open(ROOT / "public/brand/ab1-logo-transparent.png").convert("RGBA")
-content = trans.crop((8, 8, trans.width - 8, trans.height - 8))  # unpadded artwork
+PAD = 24  # room for the die-cut plate around artwork that touches the edge
+_art = trans.crop((8, 8, trans.width - 8, trans.height - 8))  # unpadded artwork
+content = Image.new("RGBA", (_art.width + 2 * PAD, _art.height + 2 * PAD), (0, 0, 0, 0))
+content.paste(_art, (PAD, PAD))
 diecut = Image.open(ROOT / "public/brand/ab1-logo-dark-bg.png").convert("RGBA")
-OFFSET = (17, 17)  # artwork position inside the die-cut logo
+OFFSET = (17 - PAD, 17 - PAD)  # padded artwork position inside the die-cut logo
 ca = np.asarray(content)
 alpha = ca[..., 3] > 40
 lab, n = ndimage.label(alpha)
@@ -61,7 +66,7 @@ for i, sl in enumerate(objs, start=1):
     top = sl[0].start
     if i == biggest:
         fig_ids.append(i)
-    elif top >= 660:
+    elif top >= 660 + PAD:
         word_ids.append(i)
     elif sizes[i - 1] > 2000:
         arc_ids.append(i)
@@ -91,24 +96,12 @@ def with_plate(img: Image.Image, outline=14) -> Image.Image:
 FIG = with_plate(layer(fig_ids))
 ARCS = layer(arc_ids)
 WORD = with_plate(layer(word_ids))
-fig_box = layer(fig_ids).getbbox()  # in content coords
 
 # ---------------------------------------------------------------- helpers
 ease = lambda x: x * x * (3 - 2 * x)  # smoothstep
 ease_out = lambda x: 1 - (1 - x) ** 3
 lerp = lambda a, b, t: a + (b - a) * t
 clamp01 = lambda x: max(0.0, min(1.0, x))
-
-
-def crop_camera(img: Image.Image, cx: float, cy: float, w: float, size) -> Image.Image:
-    W, H = size
-    h = w * H / W
-    # keep the camera inside the source frame (no black edges)
-    cx = min(max(cx, w / 2), img.width - w / 2)
-    cy = min(max(cy, h / 2), img.height - h / 2)
-    box = (cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)
-    out = img.transform(size, Image.Transform.EXTENT, box, Image.Resampling.BICUBIC)
-    return out.filter(ImageFilter.UnsharpMask(radius=2, percent=60, threshold=2))
 
 
 def grade(img: Image.Image, amount=1.0) -> np.ndarray:
@@ -144,92 +137,148 @@ def paste(base: np.ndarray, img: Image.Image, cx: float, cy: float, scale: float
 
 
 # ---------------------------------------------------------------- choreography
-BODY = dict(cx=158.0, cy=458.0, w=190.0)  # Alon's body incl. ball at the freeze frame (source px)
+# The logo figure is laid exactly over Alon in the frozen save frame. The fit
+# is a similarity transform (scale + rotation + shift) from four matched points
+# in the logo artwork and in the source frame at T_FREEZE: ball, raised glove,
+# rear boot, chest. Then the camera pulls back, carrying footage and figure
+# together, until the figure sits exactly where it does in the logo.
 T_FREEZE = 1.85  # source time where the glove meets the ball (the save itself)
-T_HIT = 1.56  # output time the slow motion reaches the save and freezes
-HOLD = 0.25  # extra beat on the frozen save before the logo takes over
+_LOGO_PTS = [(87, 580), (520, 53), (1140, 800), (573, 493)]  # unpadded artwork px
+_ALON_PTS = [(105, 471), (181, 399), (242, 510), (197, 453)]  # source px at T_FREEZE
+_W = np.array([2.0, 0.7, 1.5, 1.5])
+
+
+def _fit():
+    L = np.array([(x + PAD, y + PAD) for x, y in _LOGO_PTS], float)
+    A = np.array(_ALON_PTS, float)
+    wl = (L * _W[:, None]).sum(0) / _W.sum()
+    wa = (A * _W[:, None]).sum(0) / _W.sum()
+    lc = (L - wl) @ np.array([1, 1j])
+    ac = (A - wa) @ np.array([1, 1j])
+    z = (_W * np.conj(lc) * ac).sum() / (_W * abs(lc) ** 2).sum()
+    return complex(z), complex(*wl), complex(*wa)
+
+
+FIT_Z, LOGO_PIVOT, ALON = _fit()  # scene p = ALON + FIT_Z * (logo l - LOGO_PIVOT)
+
+# output-time beats (seconds)
+T_SLOW = 1.17  # real time → 0.4x slow motion (source 1.52 s, the dive begins)
+T_HIT = T_SLOW + (T_FREEZE - 1.52) / 0.4  # ≈ 1.995: glove on ball, freeze
+T_LOCK = (T_HIT + 0.25, T_HIT + 0.6)  # logo figure locks onto Alon
+T_ZOOM = (T_HIT + 0.6, T_HIT + 1.95)  # pull back from the save into the logo
+TOTAL = T_HIT + 2.95
+
+
+def src_t(t):
+    if t < T_SLOW:
+        return T0 + 0.05 + t  # real time
+    if t < T_HIT:
+        return 1.52 + (t - T_SLOW) * 0.4  # slow motion on the dive
+    return T_FREEZE
+
+
+def place(img: Image.Image, base: np.ndarray, O0: complex, Z: complex, pivot: complex, opacity: float = 1.0, fill=None):
+    """Composite img so that its point `pivot` lands at output O0, scaled/rotated by complex Z."""
+    if opacity <= 0:
+        return base
+    H, W = base.shape[:2]
+    Zi = 1 / Z
+    a, b, d, e = Zi.real, -Zi.imag, Zi.imag, Zi.real
+    c = pivot.real - (a * O0.real + b * O0.imag)
+    f = pivot.imag - (d * O0.real + e * O0.imag)
+    if fill is not None:  # opaque footage
+        out = img.transform((W, H), Image.Transform.AFFINE, (a, b, c, d, e, f), Image.Resampling.BICUBIC, fillcolor=fill)
+        return np.asarray(out).astype(np.float32)
+    out = np.asarray(img.transform((W, H), Image.Transform.AFFINE, (a, b, c, d, e, f), Image.Resampling.BICUBIC)).astype(np.float32)
+    al = out[..., 3:4] / 255 * opacity
+    return base * (1 - al) + out[..., :3] * al
 
 
 def render(size, name):
     W, H = size
     frames_dir = Path(tempfile.mkdtemp())
-    # final placement of the die-cut logo (object-fit: contain, centered)
     s_final = min(W / diecut.width, H / diecut.height)
-    dc_w, dc_h = diecut.width * s_final, diecut.height * s_final
-    dc_x, dc_y = (W - dc_w) / 2, (H - dc_h) / 2
-    to_final = lambda x, y: (dc_x + (x + OFFSET[0]) * s_final, dc_y + (y + OFFSET[1]) * s_final)
-    fig_final_c = to_final(fig_box[0] + 0 + (fig_box[2] - fig_box[0]) / 2, fig_box[1] + (fig_box[3] - fig_box[1]) / 2)
-    # layer centers are centers of the full content-sized layer images
-    layer_final_c = to_final(content.width / 2, content.height / 2)
+    dc_x, dc_y = (W - diecut.width * s_final) / 2, (H - diecut.height * s_final) / 2
+    # where the logo pivot sits in the final logo (output px)
+    target = complex(dc_x + (LOGO_PIVOT.real + OFFSET[0]) * s_final, dc_y + (LOGO_PIVOT.imag + OFFSET[1]) * s_final)
+    centre = complex(W / 2, H / 2)
+    # end camera: footage scale/rotation that makes the matched figure exactly the logo
+    s_end = s_final / abs(FIT_Z)
+    th_end = -np.angle(FIT_Z)
+
+    SAVE = complex(116, 470)  # glove on ball (source px at T_FREEZE)
+    TIGHT = 100.0  # camera width (source px) of the close-up on the save
 
     def cam(t):
-        """Camera (center x, center y, width) in source px for output time t."""
-        if t < 0.9:  # real time, gentle push toward the goal
-            k = ease(t / 0.9)
-            return lerp(300, 240, k), lerp(450, 455, k), lerp(430, 360, k)
-        k = ease(clamp01((t - 0.9) / (0.95 + HOLD)))  # slow-mo + freeze: push in on the save
-        return lerp(240, BODY["cx"] + 10, k), lerp(455, BODY["cy"], k), lerp(360, 240, k)
+        """Camera as (P scene pivot, s scale, theta, Q output position of P)."""
+        if t < T_SLOW:  # real time: wide on the goal, gentle push
+            k = ease(t / T_SLOW)
+            c, cw = lerp(complex(260, 450), complex(235, 458), k), lerp(470, 330, k)
+        elif t < T_HIT:  # slow motion on the dive, following Alon
+            k = ease((t - T_SLOW) / (T_HIT - T_SLOW))
+            c, cw = lerp(complex(235, 458), ALON, k), lerp(330, 200, k)
+        elif t < T_ZOOM[0]:  # frozen: push in close on the glove and ball
+            k = ease(clamp01((t - T_HIT) / (T_ZOOM[0] - T_HIT)))
+            c, cw = lerp(ALON, SAVE, k), lerp(200, TIGHT, k)
+        else:
+            c, cw = SAVE, TIGHT
+        if t < T_ZOOM[0]:
+            ch = cw * H / W  # keep the window inside the source frame (no black edges)
+            c = complex(min(max(c.real, cw / 2), 502 - cw / 2), min(max(c.imag, ch / 2), 914 - ch / 2))
+            return c, W / cw, 0.0, centre
+        # pull back from the save into the logo: the save point travels to where the
+        # ball sits in the logo while scale and tilt settle on the exact logo framing
+        k = ease(clamp01((t - T_ZOOM[0]) / (T_ZOOM[1] - T_ZOOM[0])))
+        s = float(np.exp(lerp(np.log(W / TIGHT), np.log(s_end), k)))
+        th = lerp(0.0, th_end, k)
+        save_end = target + s_end * np.exp(1j * th_end) * (SAVE - ALON)
+        return SAVE, s, th, lerp(centre, save_end, k)
 
-    def src_t(t):
-        if t < 0.9:
-            return 0.62 + t  # real time
-        if t < T_HIT:
-            return 1.52 + (t - 0.9) * 0.5  # half speed, up to the glove on the ball
-        return T_FREEZE
-
-    S = HOLD  # everything after the freeze starts this much later
-    total = 3.95 + S
-    nframes = int(total * FPS)
-    for f in range(nframes):
+    for f in range(int(TOTAL * FPS)):
         t = f / FPS
-        cx, cy, cw = cam(min(t, 1.85 + S))
-        photo = grade(crop_camera(src_frame(src_t(t)), cx, cy, cw, size))
-        # --- morph: photo fades to ink while the logo figure takes over
-        m = clamp01((t - 1.85 - S) / 0.7)
-        if m > 0:
-            blur = Image.fromarray(photo.astype(np.uint8)).filter(ImageFilter.GaussianBlur(6 * m))
-            photo = np.asarray(blur).astype(np.float32)
-            photo = photo * (1 - ease(m)) + INK * ease(m)
-        frame = photo
-        # freeze flash + expanding ring on the save
+        P, s, th, Q = cam(t)
+        rot = s * np.exp(1j * th)
+        # footage
+        frame = place(src_frame(src_t(t)), np.zeros((H, W, 3), np.float32), Q, rot, P, fill=(11, 13, 15))
+        frame = np.asarray(Image.fromarray(frame.astype(np.uint8)).filter(ImageFilter.UnsharpMask(radius=2, percent=60, threshold=2))).astype(np.float32)
+        frame = grade(Image.fromarray(frame.astype(np.uint8)))
+        # freeze flash on the save
         fl = clamp01(1 - (t - T_HIT) / 0.22) if t >= T_HIT else 0
         if fl > 0:
             frame = frame * (1 - 0.38 * fl) + VOLT * 0.38 * fl
-        # where Alon is on screen at the freeze (output px)
-        fcx, fcy, fcw = cam(1.85 + S)
-        fch = fcw * H / W
-        fcx = min(max(fcx, fcw / 2), 502 - fcw / 2)
-        fcy = min(max(fcy, fch / 2), 914 - fch / 2)
-        scale_out = W / fcw  # output px per source px
-        body_x = W / 2 + (BODY["cx"] - fcx) * scale_out
-        body_y = H / 2 + (BODY["cy"] - fcy) * scale_out
-        start_scale = BODY["w"] * scale_out / (fig_box[2] - fig_box[0])
-        if t >= 1.55 + S:
-            k = ease(clamp01((t - 1.7 - S) / 0.85))  # flight from Alon's position to the logo position
-            fig_off_x = (content.width / 2 - (fig_box[0] + fig_box[2]) / 2)
-            fig_off_y = (content.height / 2 - (fig_box[1] + fig_box[3]) / 2)
-            sc = lerp(start_scale, s_final, k)
-            # center the layer so the FIGURE bbox center lands on target
-            tx = lerp(body_x, fig_final_c[0], k) + fig_off_x * sc
-            ty = lerp(body_y, fig_final_c[1], k) + fig_off_y * sc
-            op = clamp01((t - 1.55 - S) / 0.3)
-            # swooshes sweep in behind the figure as it lands
-            ar = clamp01((t - 2.35 - S) / 0.45)
-            if ar > 0:
-                paste(frame, ARCS, layer_final_c[0], layer_final_c[1] + (1 - ease_out(ar)) * 30, s_final, ease(ar))
-            paste(frame, FIG, tx, ty, sc, op)
-        # wordmark wipe
-        wd = clamp01((t - 2.55 - S) / 0.55)
+        # footage dims as the figure locks on, then dissolves into ink as we pull back
+        lock = clamp01((t - T_LOCK[0]) / (T_LOCK[1] - T_LOCK[0]))
+        out_k = clamp01((t - (T_ZOOM[0] + 0.2)) / 0.95)
+        if out_k > 0:
+            frame = np.asarray(Image.fromarray(frame.astype(np.uint8)).filter(ImageFilter.GaussianBlur(5 * out_k))).astype(np.float32)
+        dim = 0.35 * ease(lock) + 0.65 * ease(out_k)
+        frame = frame * (1 - dim) + INK * dim
+        # logo layers ride the same camera, so the figure stays locked to Alon
+        O0 = Q + rot * (ALON - P)
+        Z = rot * FIT_Z
+        ar = clamp01((t - (T_ZOOM[0] + 0.6)) / 0.5)
+        if ar > 0:
+            frame = place(ARCS, frame, O0, Z, LOGO_PIVOT, ease(ar))
+        if lock > 0:
+            frame = place(FIG, frame, O0, Z, LOGO_PIVOT, ease(lock))
+        wd = clamp01((t - (T_ZOOM[0] + 0.85)) / 0.6)
         if wd > 0:
-            paste(frame, WORD, layer_final_c[0], layer_final_c[1] + (1 - ease_out(wd)) * 18, s_final, 1.0, clip_x=ease_out(wd) * 1.05)
+            wimg = WORD
+            if wd < 1:  # left→right wipe in logo space
+                wa = np.asarray(WORD).copy()
+                cols = np.arange(WORD.width)[None, :]
+                edge = (ease_out(wd) * 1.05) * WORD.width
+                wa[..., 3] = (wa[..., 3] * np.clip((edge - cols) / 30.0, 0, 1)).astype(np.uint8)
+                wimg = Image.fromarray(wa, "RGBA")
+            frame = place(wimg, frame, O0 + 18j * (1 - ease_out(wd)), Z, LOGO_PIVOT, 1.0)  # rises 18px into place
         # settle on the exact website logo
-        st = clamp01((t - 3.25 - S) / 0.3)
+        st = clamp01((t - (T_ZOOM[1] + 0.25)) / 0.3)
         if st > 0:
             dc = np.full_like(frame, INK)
             paste(dc, diecut, W / 2, H / 2, s_final)
             frame = frame * (1 - st) + dc * st
         Image.fromarray(np.clip(frame, 0, 255).astype(np.uint8)).save(frames_dir / f"f_{f:04d}.png")
-        if f == int((T_HIT + 0.15) * FPS):
+        if f == int((T_LOCK[1]) * FPS):
             Image.fromarray(np.clip(frame, 0, 255).astype(np.uint8)).save(OUT / f"{name}-freeze.jpg", quality=88)
     first = Image.open(frames_dir / "f_0000.png")
     first.save(OUT / f"{name}-poster.jpg", quality=86)
@@ -243,7 +292,7 @@ def render(size, name):
          "-row-mt", "1", "-an", str(OUT / f"{name}.webm")],
         check=True,
     )
-    print(name, size, nframes, "frames")
+    print(name, size, int(TOTAL * FPS), "frames", f"{TOTAL:.2f}s")
 
 
 render((1080, 1018), "save-to-logo-hero")

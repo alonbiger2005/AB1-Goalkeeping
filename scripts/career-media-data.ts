@@ -32,11 +32,11 @@ const H = {
 export const CAREER_MEDIA: CareerMediaSeed[] = [
   // Israel
   { section: "Youth Soccer — Israel", kind: "video", title: "Best saves — 2021–2022 season (Israel)", url: YT("zhTmfNhdNBg"), alt: "Alon Biger best saves, 2021–2022 season in Israel", credit: "Alon Biger — YouTube", sourceUrl: YT("zhTmfNhdNBg"), category: "international", rights: "founder_owned", sortOrder: 10 },
-  // The 2022 video's cover shows the Israeli club kit (Delek sponsor), so it belongs to the Israel section.
-  { section: "Youth Soccer — Israel", kind: "video", title: "2022 club season highlights", url: YT("SL7yYuIVis8"), alt: "Alon Biger 2022 club season highlights", credit: "Alon Biger — YouTube", sourceUrl: YT("SL7yYuIVis8"), category: "international", rights: "founder_owned", sortOrder: 11 },
   // Tennessee Soccer Club
   { section: "Tennessee Soccer Club", kind: "image", title: "No. 1 — Tennessee Soccer Club, 2023–24", url: "/media/career/tsc-ustar-2023.webp", alt: "Alon Biger in Tennessee Soccer Club's yellow No. 1 goalkeeper kit", credit: "Alon Biger — YouTube (2023 club highlights)", sourceUrl: YT("mO1-l9boa_4"), category: "playing_career", rights: "founder_owned", sortOrder: 20 },
   { section: "Tennessee Soccer Club", kind: "video", title: "2023 club season highlights", url: YT("mO1-l9boa_4"), alt: "Alon Biger 2023 club season highlights", credit: "Alon Biger — YouTube", sourceUrl: YT("mO1-l9boa_4"), category: "playing_career", rights: "founder_owned", sortOrder: 21 },
+  // Alon confirmed the 2022 club season video belongs to Tennessee Soccer Club.
+  { section: "Tennessee Soccer Club", kind: "video", title: "2022 club season highlights", url: YT("SL7yYuIVis8"), alt: "Alon Biger 2022 club season highlights", credit: "Alon Biger — YouTube", sourceUrl: YT("SL7yYuIVis8"), category: "playing_career", rights: "founder_owned", sortOrder: 22 },
   // Ravenwood
   { section: "Ravenwood High School", kind: "image", title: "Athlete of the Week, May 2024", url: "/media/career/ravenwood-herald-catch.webp", alt: "Alon Biger catching a high ball in Ravenwood's yellow No. 1 kit", credit: HERALD, sourceUrl: H.aotw, category: "playing_career", rights: "founder_approved", sortOrder: 30 },
   { section: "Ravenwood High School", kind: "image", title: "Save vs. Houston, 2024 state tournament", url: "/media/career/ravenwood-herald-save-houston.webp", alt: "Alon Biger smothering the ball on the ground against Houston", credit: HERALD, sourceUrl: H.houston, category: "playing_career", rights: "founder_approved", sortOrder: 31 },
