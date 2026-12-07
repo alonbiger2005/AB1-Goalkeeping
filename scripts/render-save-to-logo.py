@@ -142,9 +142,9 @@ def paste(base: np.ndarray, img: Image.Image, cx: float, cy: float, scale: float
 # in the logo artwork and in the source frame at T_FREEZE: ball, raised glove,
 # rear boot, chest. Then the camera pulls back, carrying footage and figure
 # together, until the figure sits exactly where it does in the logo.
-T_FREEZE = 1.85  # source time where the glove meets the ball (the save itself)
+T_FREEZE = T0 + 94 / 60  # ≈1.867 s: the 60 fps frame where the ball is on the glove (the save itself)
 _LOGO_PTS = [(87, 580), (520, 53), (1140, 800), (573, 493)]  # unpadded artwork px
-_ALON_PTS = [(105, 471), (181, 399), (242, 510), (197, 453)]  # source px at T_FREEZE
+_ALON_PTS = [(101, 461), (170, 401), (232, 507), (183, 454)]  # source px at T_FREEZE
 _W = np.array([2.0, 0.7, 1.5, 1.5])
 
 
@@ -163,7 +163,7 @@ FIT_Z, LOGO_PIVOT, ALON = _fit()  # scene p = ALON + FIT_Z * (logo l - LOGO_PIVO
 
 # output-time beats (seconds)
 T_SLOW = 1.17  # real time → 0.4x slow motion (source 1.52 s, the dive begins)
-T_HIT = T_SLOW + (T_FREEZE - 1.52) / 0.4  # ≈ 1.995: glove on ball, freeze
+T_HIT = T_SLOW + (T_FREEZE - 1.52) / 0.4  # ≈ 2.04: glove on ball, freeze
 T_LOCK = (T_HIT + 0.25, T_HIT + 0.6)  # logo figure locks onto Alon
 T_ZOOM = (T_HIT + 0.6, T_HIT + 1.95)  # pull back from the save into the logo
 TOTAL = T_HIT + 2.95
@@ -206,7 +206,7 @@ def render(size, name):
     s_end = s_final / abs(FIT_Z)
     th_end = -np.angle(FIT_Z)
 
-    SAVE = complex(116, 470)  # glove on ball (source px at T_FREEZE)
+    SAVE = complex(108, 468)  # glove on ball (source px at T_FREEZE)
     TIGHT = 100.0  # camera width (source px) of the close-up on the save
 
     def cam(t):
