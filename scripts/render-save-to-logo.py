@@ -17,7 +17,9 @@ Usage:
 Outputs: save-to-logo-hero.mp4 (1080x1018, matches the hero logo box),
          save-to-logo-square.mp4 (1080x1080, social), poster JPG.
 """
+import bisect
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -37,14 +39,24 @@ VOLT = np.array([196, 242, 0], dtype=np.float32)
 
 # ---------------------------------------------------------------- source frames
 tmp = Path(tempfile.mkdtemp())
-T0 = 0.3  # time of first extracted frame (Alon set in his stance)
-subprocess.run(["ffmpeg", "-v", "error", "-ss", str(T0), "-t", "1.65", "-i", str(SRC), "-vf", "fps=60", str(tmp / "s_%03d.png")], check=True)
+T0 = 0.3  # first moment used (Alon set in his stance)
+T_END = 2.0
+# The clip has a variable frame rate (~45 fps on average), so use its real frames and
+# real timestamps, exactly as a video player shows them, instead of re-timing to a
+# fixed rate (which can land a frame early or late on the save).
+_x = subprocess.run(
+    ["ffmpeg", "-v", "info", "-hide_banner", "-t", str(T_END), "-i", str(SRC), "-vf", "showinfo", "-fps_mode", "passthrough", str(tmp / "s_%03d.png")],
+    check=True, capture_output=True, text=True,
+)
 src_files = sorted(tmp.glob("s_*.png"))
+SRC_PTS = [float(m) for m in re.findall(r"pts_time:\s*([0-9.]+)", _x.stderr)]  # timestamp of each written frame
+assert len(SRC_PTS) == len(src_files), (len(SRC_PTS), len(src_files))
 
 
 def src_frame(t: float) -> Image.Image:
-    i = int(round((t - T0) * 60))
-    return Image.open(src_files[max(0, min(len(src_files) - 1, i))]).convert("RGB")
+    """The frame a player shows at source time t (last frame starting at or before t)."""
+    i = max(0, bisect.bisect_right(SRC_PTS, t + 1e-6) - 1)
+    return Image.open(src_files[i]).convert("RGB")
 
 
 # ---------------------------------------------------------------- logo layers
@@ -142,9 +154,9 @@ def paste(base: np.ndarray, img: Image.Image, cx: float, cy: float, scale: float
 # in the logo artwork and in the source frame at T_FREEZE: ball, raised glove,
 # rear boot, chest. Then the camera pulls back, carrying footage and figure
 # together, until the figure sits exactly where it does in the logo.
-T_FREEZE = T0 + 94 / 60  # ≈1.867 s: the 60 fps frame where the ball is on the glove (the save itself)
+T_FREEZE = 1.86  # the save: shows the 1.857 s frame, ball on the glove (at 1.873 s it is already deflected)
 _LOGO_PTS = [(87, 580), (520, 53), (1140, 800), (573, 493)]  # unpadded artwork px
-_ALON_PTS = [(101, 461), (170, 401), (232, 507), (183, 454)]  # source px at T_FREEZE
+_ALON_PTS = [(105, 471), (181, 399), (242, 510), (197, 453)]  # source px at T_FREEZE
 _W = np.array([2.0, 0.7, 1.5, 1.5])
 
 
@@ -163,7 +175,7 @@ FIT_Z, LOGO_PIVOT, ALON = _fit()  # scene p = ALON + FIT_Z * (logo l - LOGO_PIVO
 
 # output-time beats (seconds)
 T_SLOW = 1.17  # real time → 0.4x slow motion (source 1.52 s, the dive begins)
-T_HIT = T_SLOW + (T_FREEZE - 1.52) / 0.4  # ≈ 2.04: glove on ball, freeze
+T_HIT = T_SLOW + (T_FREEZE - 1.52) / 0.4  # ≈ 2.02: glove on ball, freeze
 T_LOCK = (T_HIT + 0.25, T_HIT + 0.6)  # logo figure locks onto Alon
 T_ZOOM = (T_HIT + 0.6, T_HIT + 1.95)  # pull back from the save into the logo
 TOTAL = T_HIT + 2.95
@@ -206,7 +218,7 @@ def render(size, name):
     s_end = s_final / abs(FIT_Z)
     th_end = -np.angle(FIT_Z)
 
-    SAVE = complex(108, 468)  # glove on ball (source px at T_FREEZE)
+    SAVE = complex(116, 470)  # glove on ball (source px at T_FREEZE)
     TIGHT = 100.0  # camera width (source px) of the close-up on the save
 
     def cam(t):
