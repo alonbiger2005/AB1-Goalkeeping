@@ -31,6 +31,9 @@ const booking = z.object({
   maxAdvanceDays: z.number().int().min(1).max(365).default(45),
   maxSessionsPerDay: z.number().int().min(1).max(20).default(4),
   slotIntervalMinutes: z.number().int().min(5).max(120).default(30),
+  /** When true, a booking is confirmed instantly (calendar event + confirmation
+   * emails). When false, each booking waits for the coach's approval. */
+  autoConfirm: z.boolean().default(true),
   /** When true, public slots are only offered while Google Calendar is connected and readable. */
   calendarRequired: z.boolean().default(true),
   pausedMessage: z.string().default("Online booking is temporarily paused. Please contact Alon directly to arrange a session."),
@@ -40,7 +43,7 @@ const venmo = z.object({
   username: z.string().default(""), // founder must supply – never invented
   qrImageUrl: z.string().default(""),
   isBusinessProfile: z.boolean().default(false),
-  note: z.string().default("Payment is collected after your training session via Venmo."),
+  note: z.string().default("Payment is collected after your training session via Venmo / Zelle."),
 });
 
 const announcement = z.object({

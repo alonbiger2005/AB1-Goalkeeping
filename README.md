@@ -8,7 +8,7 @@ It is three things in one:
 
 1. **Athlete portfolio**: biography, an interactive playing-career timeline with source-linked verified achievements, and media.
 2. **Coaching portfolio**: coaching experience and the AB1 Method.
-3. **Booking business**: programs and pricing, a live booking-request flow checked against the coach's rules and Google Calendar, coach approval, email notifications and pay-after-training via Venmo. There is no online checkout.
+3. **Booking business**: programs and pricing, a live step-by-step booking flow checked against the coach's rules, Google Calendar and session capacity (individual sessions take the whole slot; group sessions fill up to their max), instant confirmation (or optional coach approval), email notifications and pay-after-training via Venmo / Zelle. There is no online checkout.
 
 ## Stack
 
@@ -95,5 +95,5 @@ Online booking stays **closed** until the coach sets a session length and weekly
 | Google Calendar integration | Implemented and tested end to end **against a protocol-faithful mock** of Google's OAuth and Calendar APIs. **Not yet connected to the real Google account.** That needs Google Cloud OAuth credentials and the founder's own authorization (see the setup doc) |
 | Email notifications | Implemented and tested against a mock Resend API. **Not delivering real email yet.** That needs a Resend API key and a verified sending domain. Until then, every notification is recorded in Admin → Email log as "skipped no provider" |
 | SMS | Not automated. The site provides `tel:` and `sms:` links only |
-| Payments | Venmo after training, recorded manually by the coach. No Stripe or online checkout by design |
+| Payments | Venmo / Zelle after training, recorded manually by the coach. No Stripe or online checkout by design |
 | Deployment | Not deployed; nothing purchased. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) |

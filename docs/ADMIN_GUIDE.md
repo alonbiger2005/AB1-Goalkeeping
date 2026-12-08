@@ -25,7 +25,7 @@ The **Overview** page shows a live setup checklist. In order:
 - **Decline**: optionally include a reason (it is emailed to the parent).
 - **Reschedule** (confirmed sessions): Google Calendar is updated first, then the parent is emailed.
 - **Cancel**: removes the Google event and optionally emails the parent.
-- **Mark completed** after the session, then **Record payment** once you've *seen* the Venmo payment arrive. Use *Waived* for free sessions and *Refunded* if you return money.
+- **Mark completed** after the session, then **Record payment** once you've *seen* the Venmo or Zelle payment arrive. Use *Waived* for free sessions and *Refunded* if you return money.
 - **Unpaid** tab: everything with payment still due.
 
 ### Calendar conflict banner

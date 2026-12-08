@@ -6,8 +6,18 @@ import { z } from "zod";
 import { db, schema, type DB } from "@/db";
 import type { Booking } from "@/db/schema";
 import { bookingReference, safeEqual, sha256 } from "@/lib/crypto";
-import { formatUSD, quote, PricingError } from "@/lib/pricing";
-import { checkSlot, computeSlots, excludeInterval, REJECTION_MESSAGES, type BusyInterval, type Slot } from "@/lib/scheduling/availability";
+import { formatUSD, quoteSeats, PricingError } from "@/lib/pricing";
+import {
+  checkSlot,
+  computeSlots,
+  excludeInterval,
+  REJECTION_MESSAGES,
+  sessionFit,
+  type BusyInterval,
+  type HeldBooking,
+  type Slot,
+  type SlotProgram,
+} from "@/lib/scheduling/availability";
 import { getSetting, type BookingSettings } from "@/lib/settings";
 import { siteUrl } from "@/lib/request";
 import {
@@ -72,12 +82,30 @@ export type AvailabilityContext = {
   settings: BookingSettings;
   rules: { weekday: number; startTime: string; endTime: string; active: boolean }[];
   overrides: { date: string; kind: "block" | "extra"; startTime: string | null; endTime: string | null }[];
-  bookings: BusyInterval[];
+  bookings: HeldBooking[];
   calendarBusy: BusyInterval[];
   calendarMode: CalendarMode;
 };
 
-async function holdingIntervals(q: Q, from: Date, to: Date, excludeId?: string): Promise<BusyInterval[]> {
+type ProgramRow = typeof schema.trainingPrograms.$inferSelect;
+
+/** Seat capacity of a program's session (individual = 1). */
+export function slotProgram(p: Pick<ProgramRow, "id" | "maxPlayers">): SlotProgram {
+  return { id: p.id, capacity: Math.max(1, p.maxPlayers) };
+}
+
+/** Session a booking belongs to (see bookings.session_key). */
+export function sessionKeyFor(p: Pick<ProgramRow, "id" | "maxPlayers">, bookingId: string, start: Date): string {
+  return p.maxPlayers > 1 ? `${p.id}@${start.toISOString()}` : bookingId;
+}
+
+async function programFor(q: Q, programId: string): Promise<ProgramRow> {
+  const p = await q.query.trainingPrograms.findFirst({ where: eq(schema.trainingPrograms.id, programId) });
+  if (!p) throw new BookingError("Training program not found.", "invalid_program");
+  return p;
+}
+
+async function holdingIntervals(q: Q, from: Date, to: Date, excludeId?: string): Promise<HeldBooking[]> {
   const rows = await q
     .select({
       id: schema.bookings.id,
@@ -86,6 +114,8 @@ async function holdingIntervals(q: Q, from: Date, to: Date, excludeId?: string):
       endAt: schema.bookings.endAt,
       proposedStartAt: schema.bookings.proposedStartAt,
       proposedEndAt: schema.bookings.proposedEndAt,
+      programId: schema.bookings.programId,
+      playerCount: schema.bookings.playerCount,
     })
     .from(schema.bookings)
     .where(
@@ -95,9 +125,11 @@ async function holdingIntervals(q: Q, from: Date, to: Date, excludeId?: string):
         excludeId ? ne(schema.bookings.id, excludeId) : undefined,
       ),
     );
-  return rows.map((r) =>
-    r.status === "proposed" && r.proposedStartAt && r.proposedEndAt ? { start: r.proposedStartAt, end: r.proposedEndAt } : { start: r.startAt, end: r.endAt },
-  );
+  return rows.map((r) => ({
+    ...(r.status === "proposed" && r.proposedStartAt && r.proposedEndAt ? { start: r.proposedStartAt, end: r.proposedEndAt } : { start: r.startAt, end: r.endAt }),
+    programId: r.programId,
+    seats: r.playerCount,
+  }));
 }
 
 /**
@@ -163,7 +195,7 @@ export type PublicAvailability =
   | { state: "ok"; slots: Slot[]; timezone: string; calendarMode: CalendarMode }
   | { state: "paused" | "not_ready" | "calendar_unavailable"; message: string; slots: [] };
 
-export async function getPublicAvailability(locationId: string, fromDate: string, days: number): Promise<PublicAvailability> {
+export async function getPublicAvailability(locationId: string, fromDate: string, days: number, programId?: string): Promise<PublicAvailability> {
   const settings = await getSetting("booking");
   if (!settings.bookingsEnabled) return { state: "paused", message: settings.pausedMessage, slots: [] };
   if (!settings.sessionDurationMinutes)
@@ -173,9 +205,11 @@ export async function getPublicAvailability(locationId: string, fromDate: string
   const start = DateTime.fromISO(fromDate, { zone: location.timezone }).startOf("day");
   if (!start.isValid) throw new BookingError("Invalid date", "invalid_date");
   const end = start.plus({ days });
+  const program = programId ? await db().query.trainingPrograms.findFirst({ where: eq(schema.trainingPrograms.id, programId) }) : undefined;
+  if (programId && (!program || !program.active)) throw new BookingError("Unknown program", "invalid_program");
   try {
     const ctx = await loadAvailabilityContext(db(), locationId, start.toJSDate(), end.toJSDate());
-    const slots = computeSlots({ ...ctx, timezone: location.timezone, now: new Date(), fromDate: start.toISODate()!, days });
+    const slots = computeSlots({ ...ctx, program: program ? slotProgram(program) : null, timezone: location.timezone, now: new Date(), fromDate: start.toISODate()!, days });
     return { state: "ok", slots, timezone: location.timezone, calendarMode: ctx.calendarMode };
   } catch (e) {
     if (e instanceof CalendarUnavailableError) {
@@ -228,7 +262,7 @@ export async function createBookingRequest(input: BookingRequestInput, now = new
   if (!program || !program.active) throw new BookingError("Please choose an available training program.", "invalid_program");
   let priced;
   try {
-    priced = quote(program, input.playerCount);
+    priced = quoteSeats(program, input.playerCount);
   } catch (e) {
     if (e instanceof PricingError) throw new BookingError(e.message, "invalid_players");
     throw e;
@@ -239,7 +273,7 @@ export async function createBookingRequest(input: BookingRequestInput, now = new
   const booking = await db().transaction(async (tx) => {
     await lock(tx);
     const ctx = await loadAvailabilityContext(tx, input.locationId, start, end);
-    const rejection = checkSlot({ ...ctx, timezone: ctx.location.timezone, now }, start.toISOString());
+    const rejection = checkSlot({ ...ctx, program: slotProgram(program), timezone: ctx.location.timezone, now }, start.toISOString(), priced.playerCount);
     if (rejection) throw new BookingError(REJECTION_MESSAGES[rejection], rejection);
 
     const [guardian] = await tx
@@ -270,6 +304,7 @@ export async function createBookingRequest(input: BookingRequestInput, now = new
         timezone: ctx.location.timezone,
         startAt: start,
         endAt: end,
+        sessionKey: sessionKeyFor(program, id, start),
         goals: input.goals || null,
         status: "pending",
         paymentStatus: "not_due",
@@ -277,23 +312,53 @@ export async function createBookingRequest(input: BookingRequestInput, now = new
         waiverAcceptedAt: waiverRequired ? now : null,
       })
       .returning();
-    await tx.insert(schema.bookingEvents).values({ bookingId: b.id, type: "requested", message: "Booking request submitted (PENDING APPROVAL).", actor: "parent" });
+    await tx.insert(schema.bookingEvents).values({
+      bookingId: b.id,
+      type: "requested",
+      message: settings.autoConfirm ? "Booking submitted on the website." : "Booking request submitted (PENDING APPROVAL).",
+      actor: "parent",
+    });
     return b;
   });
 
+  // Instant booking: confirm now (re-checks availability, creates the Google
+  // Calendar event, emails the parent their confirmation), then tell the coach.
+  let autoProblem: string | null = null;
+  if (settings.autoConfirm) {
+    const r = await approveBooking(booking.id, "website (instant booking)");
+    if (r.ok) {
+      const data = await emailData(booking.id);
+      await sendEmail({
+        to: await adminNotifyAddress(),
+        template: "admin_new_booking",
+        bookingId: booking.id,
+        ...T.adminNewBooking(siteUrl(), { ...data.email, bookingId: booking.id, guardianEmail: data.guardian.email, guardianPhone: data.guardian.phone }, data.contact, r.message),
+      });
+      return data.booking;
+    }
+    // Could not confirm automatically (e.g. calendar error) → it stays a pending
+    // request for the coach; the parent is told it is not confirmed yet.
+    autoProblem = r.message;
+  }
+
   const data = await emailData(booking.id);
   await Promise.all([
-    sendEmail({ to: await adminNotifyAddress(), template: "admin_new_request", bookingId: booking.id, ...T.adminNewRequest(siteUrl(), { ...data.email, bookingId: booking.id }) }),
+    sendEmail({
+      to: await adminNotifyAddress(),
+      template: "admin_new_request",
+      bookingId: booking.id,
+      ...T.adminNewRequest(siteUrl(), { ...data.email, bookingId: booking.id }, autoProblem),
+    }),
     sendEmail({ to: data.guardianEmail, template: "parent_request_received", bookingId: booking.id, ...T.parentRequestReceived(siteUrl(), data.email, data.contact, manageUrl(booking)) }),
   ]);
-  return booking;
+  return data.booking;
 }
 
 /* ------------------------------------------------------------------ */
 /* Helpers                                                              */
 /* ------------------------------------------------------------------ */
 
-async function getContact(): Promise<T.Contact> {
+export async function getContact(): Promise<T.Contact> {
   const [profile, venmo] = await Promise.all([getSetting("profile"), getSetting("venmo")]);
   return { name: profile.name, email: profile.email, phoneDisplay: profile.phoneDisplay, phoneE164: profile.phoneE164, venmoUsername: venmo.username || undefined };
 }
@@ -331,7 +396,7 @@ async function emailData(id: string) {
 
 const PAYMENT_LABEL: Record<string, string> = {
   not_due: "Not due",
-  unpaid: "Due after training (Venmo)",
+  unpaid: "Due after training (Venmo / Zelle)",
   paid: "Paid",
   waived: "Waived",
   refunded: "Refunded",
@@ -373,13 +438,16 @@ async function validateTime(tx: Tx, b: Booking, start: Date, end: Date, force: b
     excludeBookingId: b.id,
     excludeOwnInterval: b.calendarEventId ? { start: b.startAt, end: b.endAt } : undefined,
   });
+  const program = slotProgram(await programFor(tx, b.programId));
   if (force) {
-    // Even when overriding rules, never overlap another session held on the website.
-    const clash = ctx.bookings.some((x) => new Date(x.start) < end && new Date(x.end) > start);
-    if (clash) throw new BookingError("That time overlaps another booking on the website.", "conflict");
+    // Even when overriding rules, never overlap another session held on the
+    // website (joining the same group session is fine while spots remain).
+    const fit = sessionFit(ctx.bookings, start.getTime(), end.getTime(), program);
+    if (fit.kind === "blocked") throw new BookingError("That time overlaps another booking on the website.", "conflict");
+    if (fit.kind === "join" && fit.taken + b.playerCount > program.capacity) throw new BookingError(REJECTION_MESSAGES.session_full, "session_full");
     return ctx;
   }
-  const rejection = checkSlot({ ...ctx, timezone: ctx.location.timezone, now: new Date() }, start.toISOString());
+  const rejection = checkSlot({ ...ctx, program, timezone: ctx.location.timezone, now: new Date() }, start.toISOString(), b.playerCount);
   if (rejection) throw new BookingError(`${REJECTION_MESSAGES[rejection]} (Use "override" only if you're sure.)`, rejection);
   return ctx;
 }
@@ -517,12 +585,23 @@ export async function respondToProposal(reference: string, token: string, accept
       await db().transaction(async (tx) => {
         await lock(tx);
         const ctx = await loadAvailabilityContext(tx, b.locationId, b.proposedStartAt!, b.proposedEndAt!, { excludeBookingId: b.id });
-        const clash = ctx.bookings.some((x) => new Date(x.start) < b.proposedEndAt! && new Date(x.end) > b.proposedStartAt!);
-        const busy = ctx.calendarBusy.some((x) => new Date(x.start) < b.proposedEndAt! && new Date(x.end) > b.proposedStartAt!);
+        const program = await programFor(tx, b.programId);
+        const fit = sessionFit(ctx.bookings, b.proposedStartAt!.getTime(), b.proposedEndAt!.getTime(), slotProgram(program));
+        const clash = fit.kind === "blocked" || (fit.kind === "join" && fit.taken + b.playerCount > slotProgram(program).capacity);
+        const busy =
+          fit.kind !== "join" && ctx.calendarBusy.some((x) => new Date(x.start) < b.proposedEndAt! && new Date(x.end) > b.proposedStartAt!);
         if (clash || busy) throw new BookingError("Sorry — the proposed time is no longer available. Please contact Alon to find another time.");
         await tx
           .update(schema.bookings)
-          .set({ status: "pending", startAt: b.proposedStartAt!, endAt: b.proposedEndAt!, proposedStartAt: null, proposedEndAt: null, updatedAt: new Date() })
+          .set({
+            status: "pending",
+            startAt: b.proposedStartAt!,
+            endAt: b.proposedEndAt!,
+            sessionKey: sessionKeyFor(program, b.id, b.proposedStartAt!),
+            proposedStartAt: null,
+            proposedEndAt: null,
+            updatedAt: new Date(),
+          })
           .where(eq(schema.bookings.id, b.id));
         await logEvent(tx, b.id, "proposal_accepted", "Parent accepted the proposed time; awaiting final approval.", "parent");
       });
@@ -553,6 +632,7 @@ export async function rescheduleBooking(id: string, actor: string, startIso: str
       await lock(tx);
       const b = (await tx.query.bookings.findFirst({ where: eq(schema.bookings.id, id) }))!;
       await validateTime(tx, b, start, end, force);
+      const program = await programFor(tx, b.programId);
       if (b.calendarEventId && b.calendarId) {
         try {
           await updateBookingEvent(b.calendarId, b.calendarEventId, await eventInput(b.id, { startAt: start, endAt: end }));
@@ -563,7 +643,14 @@ export async function rescheduleBooking(id: string, actor: string, startIso: str
       }
       await tx
         .update(schema.bookings)
-        .set({ startAt: start, endAt: end, syncStatus: b.calendarEventId ? "synced" : b.syncStatus, syncMessage: null, updatedAt: new Date() })
+        .set({
+          startAt: start,
+          endAt: end,
+          sessionKey: sessionKeyFor(program, b.id, start),
+          syncStatus: b.calendarEventId ? "synced" : b.syncStatus,
+          syncMessage: null,
+          updatedAt: new Date(),
+        })
         .where(eq(schema.bookings.id, id));
       await logEvent(tx, id, "rescheduled", `Rescheduled from ${previous.startAt.toISOString()} to ${start.toISOString()}.`, actor);
     });
@@ -618,11 +705,11 @@ export async function completeBooking(id: string, actor: string): Promise<Action
   if (!b) return { ok: false, message: "Booking not found." };
   if (b.status !== "confirmed") return { ok: false, message: "Only confirmed sessions can be marked completed." };
   await db().update(schema.bookings).set({ status: "completed", completedAt: new Date(), updatedAt: new Date() }).where(eq(schema.bookings.id, id));
-  await logEvent(db(), id, "completed", "Session marked as completed. Payment due via Venmo.", actor);
+  await logEvent(db(), id, "completed", "Session marked as completed. Payment due via Venmo / Zelle.", actor);
   return { ok: true, message: "Session marked completed." };
 }
 
-/** Manual payment recording — only after the coach verifies the Venmo transaction. */
+/** Manual payment recording — only after the coach verifies the Venmo / Zelle payment. */
 export async function recordPayment(
   id: string,
   actor: string,

@@ -7,7 +7,11 @@
  *   3. minimum booking notice and maximum advance window,
  *   4. maximum sessions per day,
  *   5. no overlap (including the between-session buffer) with existing
- *      bookings or with Google Calendar busy time.
+ *      bookings or with Google Calendar busy time — EXCEPT joining an
+ *      existing group session: a group program's slot can be shared by
+ *      several bookings of the SAME program at the SAME time, up to the
+ *      program's capacity (max goalkeepers). An individual session always
+ *      takes the whole slot.
  *
  * All rule times ("HH:MM") and dates ("YYYY-MM-DD") are interpreted in the
  * location's IANA time zone (America/Chicago or America/New_York), using
@@ -24,6 +28,10 @@ export type Override = {
   endTime: string | null;
 };
 export type BusyInterval = { start: string | Date; end: string | Date };
+/** A website booking holding time. programId/seats enable group-session sharing. */
+export type HeldBooking = BusyInterval & { programId?: string | null; seats?: number };
+/** The program being booked: capacity = max goalkeepers in one session (1 = individual). */
+export type SlotProgram = { id: string; capacity: number };
 
 export type BookingRules = {
   bookingsEnabled: boolean;
@@ -41,6 +49,10 @@ export type Slot = {
   localDate: string; // YYYY-MM-DD in location zone
   localTime: string; // e.g. "4:30 PM"
   timezone: string;
+  /** Goalkeepers the session holds (program max). */
+  capacity: number;
+  /** Spots still open in this session. */
+  seatsLeft: number;
 };
 
 export type AvailabilityInput = {
@@ -49,7 +61,9 @@ export type AvailabilityInput = {
   overrides: Override[];
   settings: BookingRules;
   /** Existing bookings that hold time (pending, proposed, confirmed, completed), any location. */
-  bookings: BusyInterval[];
+  bookings: HeldBooking[];
+  /** Program being booked. Omitted → treated as an exclusive (individual) session. */
+  program?: SlotProgram | null;
   /** Busy blocks returned by Google Calendar FreeBusy. */
   calendarBusy: BusyInterval[];
   now: Date;
@@ -144,7 +158,46 @@ export type SlotRejection =
   | "too_soon"
   | "too_far"
   | "day_full"
+  | "session_full"
   | "conflict";
+
+const ms = (v: string | Date) => new Date(v).getTime();
+
+/**
+ * How a candidate session [start, end) relates to the website bookings that
+ * already hold time (each padded by the buffer):
+ *  - "free":  nothing overlaps → a new session can start here.
+ *  - "join":  the only overlaps are bookings of the SAME group program at the
+ *             SAME start/end → the caller may join while seats remain.
+ *  - "blocked": anything else (an individual session, another program, or a
+ *             different start time overlaps).
+ */
+export function sessionFit(
+  held: HeldBooking[],
+  startMs: number,
+  endMs: number,
+  program: SlotProgram | null | undefined,
+  bufferMinutes = 0,
+): { kind: "free" } | { kind: "join"; taken: number } | { kind: "blocked" } {
+  const pad = bufferMinutes * 60_000;
+  const overlapping = held.filter((b) => ms(b.start) < endMs + pad && ms(b.end) > startMs - pad);
+  if (!overlapping.length) return { kind: "free" };
+  const sameSession = overlapping.every(
+    (b) => program && program.capacity > 1 && b.programId === program.id && ms(b.start) === startMs && ms(b.end) === endMs,
+  );
+  if (!sameSession) return { kind: "blocked" };
+  return { kind: "join", taken: overlapping.reduce((n, b) => n + (b.seats ?? 1), 0) };
+}
+
+/** Number of distinct sessions (start times) held on a local day. */
+function sessionsOn(held: HeldBooking[], dayInterval: Interval): number {
+  const starts = new Set<number>();
+  for (const b of held) {
+    const s = DateTime.fromMillis(ms(b.start));
+    if (dayInterval.contains(s)) starts.add(s.toMillis());
+  }
+  return starts.size;
+}
 
 /** Compute bookable slots for a date range. */
 export function computeSlots(input: AvailabilityInput): Slot[] {
@@ -155,8 +208,9 @@ export function computeSlots(input: AvailabilityInput): Slot[] {
   const now = DateTime.fromJSDate(input.now);
   const earliest = now.plus({ hours: settings.minNoticeHours });
   const latest = now.plus({ days: settings.maxAdvanceDays });
-  const busy = [...input.bookings, ...input.calendarBusy].map(toInterval);
-  const bookingIntervals = input.bookings.map(toInterval);
+  const program = input.program ?? null;
+  const capacity = Math.max(1, program?.capacity ?? 1);
+  const calendarBusy = input.calendarBusy.map(toInterval);
   const out: Slot[] = [];
   const first = DateTime.fromISO(input.fromDate, { zone });
 
@@ -164,19 +218,35 @@ export function computeSlots(input: AvailabilityInput): Slot[] {
     const day = first.plus({ days: i });
     const date = day.toISODate()!;
     const dayStart = day.startOf("day");
-    const dayEnd = dayStart.plus({ days: 1 });
-    const dayInterval = Interval.fromDateTimes(dayStart, dayEnd);
-    const existingToday = bookingIntervals.filter((b) => b.start && dayInterval.contains(b.start)).length;
-    if (existingToday >= settings.maxSessionsPerDay) continue;
+    const dayInterval = Interval.fromDateTimes(dayStart, dayStart.plus({ days: 1 }));
+    const dayFull = sessionsOn(input.bookings, dayInterval) >= settings.maxSessionsPerDay;
 
     for (const w of windowsForDate(date, zone, input.rules, input.overrides)) {
-      for (let s = w.start; s.plus({ minutes: duration }) <= w.end; s = s.plus({ minutes: step })) {
+      // Grid starts, plus the start of any existing session of this group program
+      // inside the window (so an off-grid group session can still be joined).
+      const starts = new Map<number, DateTime>();
+      for (let s = w.start; s.plus({ minutes: duration }) <= w.end; s = s.plus({ minutes: step })) starts.set(s.toMillis(), s);
+      if (capacity > 1) {
+        for (const b of input.bookings) {
+          if (b.programId !== program?.id) continue;
+          const s = DateTime.fromMillis(ms(b.start)).setZone(zone);
+          if (s >= w.start && s.plus({ minutes: duration }) <= w.end) starts.set(s.toMillis(), s);
+        }
+      }
+      for (const s of [...starts.values()].sort((a, b) => a.toMillis() - b.toMillis())) {
         const e = s.plus({ minutes: duration });
         if (s < earliest || s > latest) continue;
-        const padded = Interval.fromDateTimes(
-          s.minus({ minutes: settings.bufferMinutes }),
-          e.plus({ minutes: settings.bufferMinutes }),
-        );
+        const fit = sessionFit(input.bookings, s.toMillis(), e.toMillis(), program, settings.bufferMinutes);
+        if (fit.kind === "blocked") continue;
+        if (fit.kind === "free" && dayFull) continue;
+        const taken = fit.kind === "join" ? fit.taken : 0;
+        if (taken >= capacity) continue;
+        // Calendar busy time. When joining, the session's own calendar events are
+        // part of the busy time: ignore busy blocks lying entirely inside [s, e).
+        // FreeBusy merges overlapping events, so a block reaching outside the
+        // session may hide a real clash and still blocks (conservative).
+        const padded = Interval.fromDateTimes(s.minus({ minutes: settings.bufferMinutes }), e.plus({ minutes: settings.bufferMinutes }));
+        const busy = fit.kind === "join" ? calendarBusy.filter((b) => !(b.start! >= s && b.end! <= e)) : calendarBusy;
         if (overlapsAny(padded, busy)) continue;
         out.push({
           start: s.toUTC().toISO()!,
@@ -184,6 +254,8 @@ export function computeSlots(input: AvailabilityInput): Slot[] {
           localDate: date,
           localTime: s.toFormat("h:mm a"),
           timezone: zone,
+          capacity,
+          seatsLeft: capacity - taken,
         });
       }
     }
@@ -193,9 +265,10 @@ export function computeSlots(input: AvailabilityInput): Slot[] {
 
 /**
  * Validate one specific requested start time (used at submission and again at
- * approval). Returns null when bookable, otherwise the reason.
+ * approval). `seats` = goalkeepers in this booking. Returns null when bookable,
+ * otherwise the reason.
  */
-export function checkSlot(input: Omit<AvailabilityInput, "fromDate" | "days">, startIso: string): SlotRejection | null {
+export function checkSlot(input: Omit<AvailabilityInput, "fromDate" | "days">, startIso: string, seats = 1): SlotRejection | null {
   const { settings, timezone: zone } = input;
   if (!settings.bookingsEnabled) return "bookings_disabled";
   if (!settings.sessionDurationMinutes) return "duration_not_configured";
@@ -203,7 +276,8 @@ export function checkSlot(input: Omit<AvailabilityInput, "fromDate" | "days">, s
   if (!start.isValid) return "outside_hours";
   const date = start.toISODate()!;
   const all = computeSlots({ ...input, fromDate: date, days: 1 });
-  if (all.some((s) => DateTime.fromISO(s.start).toMillis() === start.toMillis())) return null;
+  const match = all.find((s) => DateTime.fromISO(s.start).toMillis() === start.toMillis());
+  if (match) return match.seatsLeft >= seats ? null : "session_full";
 
   // Explain why (for clear admin/public messages).
   const now = DateTime.fromJSDate(input.now);
@@ -212,9 +286,10 @@ export function checkSlot(input: Omit<AvailabilityInput, "fromDate" | "days">, s
   const end = start.plus({ minutes: settings.sessionDurationMinutes });
   const inWindow = windowsForDate(date, zone, input.rules, input.overrides).some((w) => start >= w.start && end <= w.end);
   if (!inWindow) return "outside_hours";
+  const fit = sessionFit(input.bookings, start.toMillis(), end.toMillis(), input.program, settings.bufferMinutes);
+  if (fit.kind === "join" && fit.taken >= (input.program?.capacity ?? 1)) return "session_full";
   const dayInterval = Interval.fromDateTimes(start.startOf("day"), start.startOf("day").plus({ days: 1 }));
-  const count = input.bookings.map(toInterval).filter((b) => b.start && dayInterval.contains(b.start)).length;
-  if (count >= settings.maxSessionsPerDay) return "day_full";
+  if (fit.kind === "free" && sessionsOn(input.bookings, dayInterval) >= settings.maxSessionsPerDay) return "day_full";
   return "conflict";
 }
 
@@ -225,6 +300,7 @@ export const REJECTION_MESSAGES: Record<SlotRejection, string> = {
   too_soon: "That time is too soon — please allow more notice.",
   too_far: "That date is too far in advance.",
   day_full: "That day is fully booked.",
+  session_full: "Sorry — that session doesn't have enough spots left.",
   conflict: "That time is no longer available.",
 };
 

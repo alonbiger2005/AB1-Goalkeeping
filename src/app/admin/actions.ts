@@ -17,7 +17,7 @@ import { DateTime } from "luxon";
 
 export type ActionState = { ok: boolean; message: string; warning?: string } | null;
 
-const publicPaths = ["/", "/about", "/career", "/coaching", "/training", "/media", "/contact", "/book", "/privacy", "/waiver"];
+const publicPaths = ["/", "/about", "/career", "/coaching", "/media", "/contact", "/book", "/privacy", "/waiver"];
 function revalidatePublic() {
   for (const p of publicPaths) revalidatePath(p);
 }
@@ -131,6 +131,7 @@ export async function saveBookingSettings(_prev: ActionState, fd: FormData): Pro
       maxAdvanceDays: Number(s(fd, "maxAdvanceDays")),
       maxSessionsPerDay: Number(s(fd, "maxSessionsPerDay")),
       slotIntervalMinutes: Number(s(fd, "slotIntervalMinutes")),
+      autoConfirm: b(fd, "autoConfirm"),
       calendarRequired: b(fd, "calendarRequired"),
       pausedMessage: s(fd, "pausedMessage") || SETTINGS.booking.parse({}).pausedMessage,
     });

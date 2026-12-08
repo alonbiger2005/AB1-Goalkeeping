@@ -12,6 +12,10 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   images: { formats: ["image/avif", "image/webp"] },
   serverExternalPackages: ["pg"],
+  async redirects() {
+    // Training programs & prices now live on the Book a Session page.
+    return [{ source: "/training", destination: "/book", permanent: true }];
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

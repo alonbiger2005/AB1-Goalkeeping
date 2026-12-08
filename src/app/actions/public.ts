@@ -2,13 +2,22 @@
 
 import { z } from "zod";
 import { db, schema } from "@/db";
-import { BookingError, bookingRequestSchema, createBookingRequest, respondToProposal } from "@/lib/bookings/service";
+import { BookingError, bookingRequestSchema, createBookingRequest, getContact, respondToProposal } from "@/lib/bookings/service";
 import { adminNotifyAddress, sendEmail } from "@/lib/email/send";
-import { adminInquiry } from "@/lib/email/templates";
+import { adminInquiry, googleCalendarLink } from "@/lib/email/templates";
 import { rateLimit } from "@/lib/rate-limit";
 import { clientIp, siteUrl } from "@/lib/request";
 
-export type FormState = { ok: boolean; message: string; fieldErrors?: Record<string, string>; reference?: string } | null;
+export type FormState = {
+  ok: boolean;
+  message: string;
+  fieldErrors?: Record<string, string>;
+  reference?: string;
+  /** Booking was confirmed instantly (vs. waiting for the coach's approval). */
+  confirmed?: boolean;
+  /** "Add to Google Calendar" link for the parent's own calendar. */
+  calendarLink?: string;
+} | null;
 
 const TOPICS = ["Private coaching", "Group training", "Soccer camps", "Club partnerships", "General question"] as const;
 
@@ -51,7 +60,14 @@ export async function submitBooking(input: unknown): Promise<FormState> {
   }
   try {
     const b = await createBookingRequest(parsed.data);
-    return { ok: true, message: "Request received", reference: b.reference };
+    const confirmed = b.status === "confirmed";
+    return {
+      ok: true,
+      message: confirmed ? "Booked" : "Request received",
+      reference: b.reference,
+      confirmed,
+      calendarLink: confirmed ? googleCalendarLink(b, (await getContact()).name) : undefined,
+    };
   } catch (e) {
     if (e instanceof BookingError) return { ok: false, message: e.message };
     console.error("[booking] create failed", e);

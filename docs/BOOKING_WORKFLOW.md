@@ -1,10 +1,17 @@
 # Booking workflow
 
 ```
-Parent: choose program & players → choose area, date, time → details → review → send
-           │                         (live slots: coach rules ∩ Google FreeBusy)
+Book a Session page: programs & prices → "Book Individual / Small-Group / Group"
+Parent questionnaire: session & goalkeepers → area → date & time → goalkeeper → parent → review → book
+           │                         (live slots: coach rules ∩ Google FreeBusy ∩ session capacity)
            ▼
-     PENDING APPROVAL ──(emails: coach + parent "not yet confirmed")
+     PENDING (holds the slot)
+           │
+   "Confirm bookings instantly" ON (default) → approved automatically right away
+           │     → CONFIRMED, Google event created, emails: coach "Alon, <parent> booked <program> for <time>"
+           │       + parent confirmation with an "Add to Google Calendar" link.
+           │     If the calendar event can't be created it stays PENDING and the coach is emailed to review it.
+   "Confirm bookings instantly" OFF → PENDING APPROVAL ──(emails: coach + parent "not yet confirmed")
            │
    ┌───────┼──────────────────────┬───────────────┐
    ▼       ▼                      ▼               ▼
@@ -19,8 +26,19 @@ CONFIRMED · payment UNPAID (due after training) ── confirmation email
    │
    ├─ Reschedule → update event first → update booking → email parent
    ├─ Cancel → delete event (flag for retry if it fails) → email parent
-   └─ Mark completed → COMPLETED → record Venmo payment: PAID / WAIVED / REFUNDED
+   └─ Mark completed → COMPLETED → record Venmo / Zelle payment: PAID / WAIVED / REFUNDED
 ```
+
+## Session capacity (who can share a time slot)
+
+- **Individual** (max 1 goalkeeper): a booking takes the whole slot. Nobody else can book that time.
+- **Small-Group** (max 3) and **Group** (max 5): a family books 1 or more spots. Other families can book the
+  remaining spots in the *same* session (same program, same start time) until it is full. The slot shows
+  "N of M spots left". A different program can never use a time that already has a session.
+- Capacity is each program's **max goalkeepers** (Admin → Pricing), so it stays configurable.
+- Joining a session doesn't count against "max sessions per day".
+- Protection: an advisory lock prevents over-booking under concurrent requests, and a database constraint
+  (`bookings.session_key`) lets confirmed bookings overlap only when they are the same group session.
 
 ## Statuses
 
@@ -35,8 +53,8 @@ CONFIRMED · payment UNPAID (due after training) ── confirmation email
 | Payment | Meaning |
 | --- | --- |
 | `not_due` | Not confirmed yet |
-| `unpaid` | Due after training via Venmo |
-| `paid` / `waived` / `refunded` | Recorded **manually** by the coach after checking Venmo. Clicking a Venmo link never marks anything paid. |
+| `unpaid` | Due after training via Venmo / Zelle |
+| `paid` / `waived` / `refunded` | Recorded **manually** by the coach after checking Venmo / Zelle. Clicking a payment link never marks anything paid. |
 
 | Calendar sync | Meaning |
 | --- | --- |

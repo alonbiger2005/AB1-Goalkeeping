@@ -7,6 +7,7 @@ export const dynamic = "force-dynamic";
 
 const q = z.object({
   locationId: z.string().uuid(),
+  programId: z.string().uuid().optional(),
   from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   days: z.coerce.number().int().min(1).max(31).default(14),
 });
@@ -18,7 +19,7 @@ export async function GET(req: NextRequest) {
   const ip = (req.headers.get("x-forwarded-for")?.split(",")[0] ?? "unknown").trim();
   if (!(await rateLimit(`avail:${ip}`, 240, 3600))) return NextResponse.json({ error: "Too many requests" }, { status: 429 });
   try {
-    const result = await getPublicAvailability(parsed.data.locationId, parsed.data.from, parsed.data.days);
+    const result = await getPublicAvailability(parsed.data.locationId, parsed.data.from, parsed.data.days, parsed.data.programId);
     return NextResponse.json(result, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
     if (e instanceof BookingError) return NextResponse.json({ error: e.message }, { status: 400 });

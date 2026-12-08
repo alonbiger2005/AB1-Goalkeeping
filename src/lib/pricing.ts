@@ -46,6 +46,30 @@ export function quote(program: PricedProgram, playerCount: number): PriceQuote {
   };
 }
 
+/**
+ * Quote one booking's spots in a session. Group programs are booked by the
+ * spot: a family books 1..max goalkeepers and other families can join the same
+ * session until it reaches the program's max (seat capacity is enforced by the
+ * availability engine). An individual program holds exactly one goalkeeper.
+ */
+export function quoteSeats(program: PricedProgram, seats: number): PriceQuote {
+  if (!Number.isInteger(seats) || seats < 1) throw new PricingError("Player count must be a whole number of at least 1.");
+  if (seats > program.maxPlayers) {
+    throw new PricingError(
+      program.maxPlayers === 1
+        ? `${program.name} is for 1 goalkeeper. Please choose a group program for ${seats} goalkeepers.`
+        : `${program.name} is for up to ${program.maxPlayers} goalkeepers per session.`,
+    );
+  }
+  return {
+    programId: program.id,
+    programName: program.name,
+    playerCount: seats,
+    pricePerPlayerCents: program.pricePerPlayerCents,
+    totalCents: program.pricePerPlayerCents * seats,
+  };
+}
+
 export function playerRange(p: Pick<PricedProgram, "minPlayers" | "maxPlayers">): string {
   if (p.minPlayers === p.maxPlayers) return `${p.minPlayers} goalkeeper${p.minPlayers === 1 ? "" : "s"}`;
   return `${p.minPlayers}–${p.maxPlayers} goalkeepers`;

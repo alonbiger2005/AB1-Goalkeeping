@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 const MOCK = `http://localhost:${process.env.E2E_MOCK_PORT ?? 4555}`;
-const PUBLIC = ["/", "/about", "/career", "/coaching", "/training", "/book", "/media", "/contact", "/privacy"];
+const PUBLIC = ["/", "/about", "/career", "/coaching", "/book", "/book?program=individual", "/media", "/contact", "/privacy"];
 
 async function noConsoleErrors(page: Page, path: string) {
   const errors: string[] = [];
@@ -50,8 +50,9 @@ test.describe("public pages", () => {
     const page = await ctx.newPage();
     await page.goto("/");
     await page.getByRole("button", { name: "Open menu" }).click();
-    await page.getByRole("navigation", { name: "Mobile" }).getByRole("link", { name: "Training" }).click();
-    await expect(page).toHaveURL(/\/training$/);
+    await expect(page.getByRole("navigation", { name: "Mobile" }).getByRole("link", { name: "Training" })).toHaveCount(0);
+    await page.getByRole("navigation", { name: "Mobile" }).getByRole("link", { name: "Media" }).click();
+    await expect(page).toHaveURL(/\/media$/);
     await ctx.close();
   });
 
@@ -203,15 +204,28 @@ test.describe("public pages", () => {
     await expect(page.locator('a[href^="mailto:"]').first()).toBeVisible();
   });
 
-  test("training page shows exact prices and the Venmo pay-after-training notice", async ({ page }) => {
+  test("navigation: About, Career, Coaching, Media, Contact, then Book a Session", async ({ page }) => {
+    await page.goto("/");
+    const labels = await page.getByRole("navigation", { name: "Main" }).getByRole("link").allInnerTexts();
+    expect(labels.map((l) => l.trim().toLowerCase())).toEqual(["about", "career", "coaching", "media", "contact", "book a session"]);
+  });
+
+  test("/training now lives on Book a Session", async ({ page }) => {
     await page.goto("/training");
-    await expect(page.getByText("Payment is collected after your training session via Venmo.").first()).toBeVisible();
+    await expect(page).toHaveURL(/\/book$/);
+  });
+
+  test("book page shows programs, exact prices and the Venmo / Zelle pay-after-training notice", async ({ page }) => {
+    await page.goto("/book");
+    await expect(page.getByText("Payment is collected after your training session via Venmo / Zelle.").first()).toBeVisible();
     for (const t of ["$70", "$55", "$50", "$110", "$165", "$200", "$250"]) await expect(page.getByText(t, { exact: true }).first()).toBeVisible();
     await expect(page.getByText(/stripe|credit card number/i)).toHaveCount(0);
   });
 
   test("booking is closed until the coach configures it", async ({ page }) => {
     await page.goto("/book");
+    await page.getByRole("link", { name: "Book Individual" }).click();
+    await expect(page).toHaveURL(/\/book\?program=individual/);
     await expect(page.getByText("Online scheduling opens soon")).toBeVisible();
   });
 
@@ -268,58 +282,98 @@ test.describe.serial("coach + parent journey", () => {
     await expect(page.getByText("Calendar selected.")).toBeVisible();
   });
 
-  test("parent requests a small-group session with correct pricing", async ({ page }) => {
-    // An existing private event on the coach's calendar must hide that time.
-    await page.goto("/book?program=small-group");
-    await expect(page.getByTestId("price-total")).toHaveText("$110");
+  let bookedTime = "";
+
+  test("parent books 2 spots in a small group: questionnaire → instantly confirmed", async ({ page }) => {
+    // From the programs page, "Book Small-Group" opens the questionnaire.
+    await page.goto("/book");
+    await page.getByRole("link", { name: "Book Small-Group" }).click();
+    await expect(page).toHaveURL(/\/book\?program=small-group/);
+    await expect(page.getByTestId("price-total")).toHaveText("$55");
     await page.getByRole("radio", { name: "3", exact: true }).click();
     await expect(page.getByTestId("price-total")).toHaveText("$165");
     await page.getByRole("radio", { name: "2", exact: true }).click();
+    await expect(page.getByTestId("price-total")).toHaveText("$110");
     await page.getByRole("button", { name: "Continue" }).click();
 
+    await page.locator("label", { hasText: "Brentwood / Nashville" }).click();
+    await page.getByRole("button", { name: "Continue" }).click();
+
+    // An existing private event on the coach's calendar must hide that time.
     await expect(page.getByText(/Available times/)).toBeVisible({ timeout: 15_000 });
     const firstTime = page.locator("button[aria-pressed]").filter({ hasText: /\d:\d\d (AM|PM)/ }).first();
+    await expect(firstTime).toContainText("3 of 3 spots left");
+    bookedTime = (await firstTime.innerText()).match(/\d+:\d\d (AM|PM)/)![0];
     await firstTime.click();
+    await page.getByRole("button", { name: "Continue" }).click();
+
+    await page.getByLabel("Goalkeeper's name").fill("Riley");
+    await page.getByLabel("Age group").selectOption("U13–U14");
+    await page.getByLabel("Experience level").selectOption("Competitive club");
     await page.getByRole("button", { name: "Continue" }).click();
 
     await page.getByLabel("Parent / guardian name").fill("Taylor Guardian");
     await page.getByLabel("Parent / guardian email").fill("taylor@example.com");
     await page.getByLabel("Contact phone").fill("615-555-0199");
-    await page.getByLabel("Goalkeeper's name").fill("Riley");
-    await page.getByLabel("Age group").selectOption("U13–U14");
-    await page.getByLabel("Experience level").selectOption("Competitive club");
-    await page.getByRole("button", { name: "Review request" }).click();
-    await expect(page.getByText("Review & send")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Send request" })).toBeDisabled();
+    await page.getByRole("button", { name: "Review booking" }).click();
+    await expect(page.getByText("Review & book")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Book session" })).toBeDisabled();
     await page.getByRole("checkbox").check();
-    await page.getByRole("button", { name: "Send request" }).click();
-    await expect(page.getByText("Request received")).toBeVisible();
-    await expect(page.getByText(/Your session is not confirmed yet/)).toBeVisible();
-  });
+    await page.getByRole("button", { name: "Book session" }).click();
+    await expect(page.getByText("You're booked!")).toBeVisible();
+    await expect(page.getByText(/confirmation email is on its way to taylor@example.com/)).toBeVisible();
+    const gcal = page.getByRole("link", { name: "Add to Google Calendar" });
+    await expect(gcal).toHaveAttribute("href", /^https:\/\/calendar\.google\.com\/calendar\/render\?action=TEMPLATE/);
 
-  test("coach approves; event lands on Google Calendar; parent gets confirmation", async ({ page }) => {
-    await page.goto("/admin/login");
-    await page.getByLabel("Email").fill("e2e-admin@example.com");
-    await page.getByLabel("Password").fill("E2eAdminPass2026");
-    await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
-    await page.goto("/admin/bookings?status=pending");
-    await page.getByRole("link", { name: /\w{3} \w{3} \d+, \d+:\d\d (AM|PM)/ }).first().click();
-    await expect(page.getByText("Taylor Guardian").first()).toBeVisible();
-    await page.getByRole("button", { name: "Approve & add to calendar" }).click();
-    await expect(page.getByText("Booking confirmed and added to Google Calendar.")).toBeVisible();
-
+    // On the coach's Google Calendar, with emails to the coach and the parent.
     const state = await (await page.request.get(`${MOCK}/__control/state`)).json();
     const ev = state.events.find((e: { summary?: string }) => e.summary === "AB1 Goalkeeping — Small-Group Training");
     expect(ev).toBeTruthy();
     expect(ev.calendarId).toBe("training@group.calendar.google.com");
     expect(ev.start.timeZone).toBe("America/Chicago");
     expect(ev.description).toContain("Session price: $110");
-    const subjects = state.emails.map((e: { subject: string }) => e.subject);
-    expect(subjects.some((s: string) => s.startsWith("New booking request"))).toBe(true);
-    expect(subjects.some((s: string) => s.startsWith("Confirmed:"))).toBe(true);
+    const coach = state.emails.find((e: { subject: string }) => e.subject.startsWith("New booking: Taylor Guardian — Small-Group Training"));
+    expect(coach.to).toEqual(["coach@example.com"]);
+    expect(coach.text).toMatch(/^Alon, Taylor Guardian booked Small-Group Training for /);
+    const parent = state.emails.find((e: { subject: string }) => e.subject.startsWith("Confirmed:"));
+    expect(parent.to).toEqual(["taylor@example.com"]);
+    expect(parent.text).toContain("Add to Google Calendar: https://calendar.google.com/");
+  });
 
-    // Record the Venmo payment after training
+  test("the last small-group spot stays open; individual and group can't take that time", async ({ page }) => {
+    await page.goto("/book?program=small-group");
+    await page.getByRole("button", { name: "Continue" }).click();
+    await page.locator("label", { hasText: "Brentwood / Nashville" }).click();
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(page.getByText(/Available times/)).toBeVisible({ timeout: 15_000 });
+    const shared = page.locator("button[aria-pressed]").filter({ hasText: "1 of 3 spots left" }).first();
+    await expect(shared).toContainText(bookedTime);
+    // Date buttons carry an aria-label such as "Tuesday, December 15, 3 times available".
+    const sharedDate = (await page.locator('button[aria-pressed="true"][aria-label]').first().getAttribute("aria-label"))!.split(",").slice(0, 2).join(",");
+
+    for (const program of ["individual", "group"]) {
+      await page.goto(`/book?program=${program}`);
+      await page.getByRole("button", { name: "Continue" }).click();
+      await page.locator("label", { hasText: "Brentwood / Nashville" }).click();
+      await page.getByRole("button", { name: "Continue" }).click();
+      await expect(page.getByText(/Available times/)).toBeVisible({ timeout: 15_000 });
+      const day = page.getByRole("button", { name: new RegExp(`^${sharedDate},`) });
+      if (await day.isEnabled()) await day.click();
+      await expect(page.locator("button[aria-pressed]").filter({ hasText: new RegExp(`^${bookedTime}`) })).toHaveCount(0);
+    }
+  });
+
+  test("coach sees the confirmed booking and records the payment after training", async ({ page }) => {
+    await page.goto("/admin/login");
+    await page.getByLabel("Email").fill("e2e-admin@example.com");
+    await page.getByLabel("Password").fill("E2eAdminPass2026");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+    await page.goto("/admin/bookings?status=confirmed");
+    await page.getByRole("link", { name: /\w{3} \w{3} \d+, \d+:\d\d (AM|PM)/ }).first().click();
+    await expect(page.getByText("Taylor Guardian").first()).toBeVisible();
+
+    // Record the Venmo / Zelle payment after training
     await page.getByRole("button", { name: "Mark completed" }).click({ trial: true });
     await page.getByRole("button", { name: "Record payment" }).click();
     await page.getByRole("button", { name: "Save payment" }).click();

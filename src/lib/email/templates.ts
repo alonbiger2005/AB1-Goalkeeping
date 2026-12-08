@@ -82,17 +82,63 @@ const plain = (rows: [string, string][]) => rows.map(([k, v]) => `${k}: ${v}`).j
 
 export function venmoLine(venmoUsername?: string) {
   return venmoUsername
-    ? `Payment is collected after your training session via Venmo (@${venmoUsername}). No payment is needed in advance.`
-    : "Payment is collected after your training session via Venmo. Alon will share payment details at the session. No payment is needed in advance.";
+    ? `Payment is collected after your training session via Venmo (@${venmoUsername}) / Zelle. No payment is needed in advance.`
+    : "Payment is collected after your training session via Venmo / Zelle. Alon will share payment details at the session. No payment is needed in advance.";
 }
 
-export function adminNewRequest(siteUrl: string, b: EmailBooking & { bookingId: string }) {
+const gcalStamp = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+
+/**
+ * "Add to Google Calendar" link (Google's public event-template URL). It only
+ * pre-fills an event in the parent's own calendar — nothing is sent anywhere.
+ */
+export function googleCalendarLink(b: Pick<EmailBooking, "programName" | "startAt" | "endAt" | "timezone" | "locationName" | "locationAddress" | "reference">, coachName = "Alon Biger") {
+  const q = new URLSearchParams({
+    action: "TEMPLATE",
+    text: `AB1 Goalkeeping — ${b.programName}`,
+    dates: `${gcalStamp(b.startAt)}/${gcalStamp(b.endAt)}`,
+    ctz: b.timezone,
+    details: `Goalkeeper training with ${coachName}. Booking reference: ${b.reference}. Bring gloves, water and boots for grass or turf. Payment after the session via Venmo / Zelle.`,
+    location: [b.locationName, b.locationAddress].filter(Boolean).join(", "),
+  });
+  return `https://calendar.google.com/calendar/render?${q.toString()}`;
+}
+
+export function adminNewRequest(siteUrl: string, b: EmailBooking & { bookingId: string }, problem?: string | null) {
   const rows: [string, string][] = [["Parent / guardian", b.guardianName], ...sessionRows(b)];
   const link = `${siteUrl}/admin/bookings/${b.bookingId}`;
+  const intro = problem
+    ? `A new booking could not be confirmed automatically and is waiting for you: ${esc(problem)}`
+    : "A new training request is waiting for your approval.";
   return {
     subject: `New booking request ${b.reference} — ${b.programName}`,
-    html: layout(siteUrl, "New booking request", p("A new training request is waiting for your approval.") + detailsTable(rows) + button(link, "Review in dashboard")),
-    text: `New booking request\n\n${plain(rows)}\n\nReview: ${link}`,
+    html: layout(siteUrl, "New booking request", p(intro) + detailsTable(rows) + button(link, "Review in dashboard")),
+    text: `New booking request\n\n${problem ? `Not confirmed automatically: ${problem}\n\n` : ""}${plain(rows)}\n\nReview: ${link}`,
+  };
+}
+
+/** Coach notification for an instantly confirmed booking: "Alon, <parent> booked <program> for <time>." */
+export function adminNewBooking(
+  siteUrl: string,
+  b: EmailBooking & { bookingId: string; guardianEmail: string; guardianPhone: string },
+  c: Contact,
+  calendarNote: string,
+) {
+  const w = when(b);
+  const first = c.name.trim().split(/\s+/)[0] || "Coach";
+  const sentence = `${first}, ${b.guardianName} booked ${b.programName} for ${w.date} at ${formatInZone(b.startAt, b.timezone, "h:mm a")} (${w.zone}).`;
+  const rows: [string, string][] = [
+    ["Parent / guardian", b.guardianName],
+    ["Email", b.guardianEmail],
+    ["Phone", b.guardianPhone],
+    ["Goalkeeper", b.athleteName],
+    ...sessionRows(b),
+  ];
+  const link = `${siteUrl}/admin/bookings/${b.bookingId}`;
+  return {
+    subject: `New booking: ${b.guardianName} — ${b.programName}, ${formatInZone(b.startAt, b.timezone, "ccc LLL d, h:mm a")}`,
+    html: layout(siteUrl, "New session booked", p(`<strong>${esc(sentence)}</strong>`) + p(esc(calendarNote)) + detailsTable(rows) + button(link, "Open in dashboard")),
+    text: `${sentence}\n${calendarNote}\n\n${plain(rows)}\n\nDashboard: ${link}`,
   };
 }
 
@@ -126,12 +172,13 @@ export function parentConfirmed(siteUrl: string, b: EmailBooking, c: Contact, ma
       p(`Hi ${esc(b.guardianName)},`) +
         p(`Great news — ${esc(b.athleteName)}'s session is confirmed. See you on the field!`) +
         detailsTable(rows) +
+        button(googleCalendarLink(b, c.name), "Add to Google Calendar") +
         `<div style="background:#0B0D0F;color:#fff;border-radius:8px;padding:14px 16px;margin:16px 0;font-size:14px;line-height:1.6"><strong style="color:#C4F200">BOOK → TRAIN → PAY</strong><br>${esc(venmoLine(c.venmoUsername))}</div>` +
         p(`Questions or need to make a change? Call or text ${esc(c.phoneDisplay)} or reply to this email.`) +
         button(manageUrl, "View booking"),
       c,
     ),
-    text: `Hi ${b.guardianName},\n\nYour session is confirmed.\n\n${plain(rows)}\n\n${venmoLine(c.venmoUsername)}\n\nQuestions: ${c.phoneDisplay}\n${manageUrl}`,
+    text: `Hi ${b.guardianName},\n\nYour session is confirmed.\n\n${plain(rows)}\n\nAdd to Google Calendar: ${googleCalendarLink(b, c.name)}\n\n${venmoLine(c.venmoUsername)}\n\nQuestions: ${c.phoneDisplay}\n${manageUrl}`,
   };
 }
 

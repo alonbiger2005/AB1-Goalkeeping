@@ -24,7 +24,7 @@ export default async function PrivacyPage() {
               experience level; the program, number of players, location, preferred date and time; and any training goals you choose to share. When you send a
               message we collect your name, email, optional phone number and your message.
             </p>
-            <p>We do not collect payment card details. Payment is made after training via Venmo, outside this website.</p>
+            <p>We do not collect payment card details. Payment is made after training via Venmo or Zelle, outside this website.</p>
           </div>
           <div>
             <h2 className="display mb-3 text-3xl text-white">How we use it</h2>

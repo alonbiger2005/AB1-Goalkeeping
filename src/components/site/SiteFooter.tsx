@@ -73,7 +73,7 @@ export function SiteFooter({ profile }: { profile: Profile }) {
             <Link href="/privacy" className="hover:text-white">
               Privacy
             </Link>
-            <span>Payment after training via Venmo · No online checkout</span>
+            <span>Payment after training via Venmo / Zelle · No online checkout</span>
           </p>
         </div>
       </div>

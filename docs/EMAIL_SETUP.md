@@ -6,9 +6,11 @@
 
 | Trigger | To | Template |
 | --- | --- | --- |
-| New booking request | Coach (`ADMIN_NOTIFY_EMAIL`) | parent name, program, date/time and time zone, location, reference, dashboard link |
-| New booking request | Parent | acknowledgment that clearly says **not yet confirmed**, request details, Venmo note, status link |
-| Booking approved | Parent | confirmed date, time and time zone, location, number of goalkeepers, price, coach contact, **BOOK → TRAIN → PAY** Venmo reminder |
+| New booking (instant confirmation) | Coach (`ADMIN_NOTIFY_EMAIL`) | "Alon, *parent* booked *program* for *date at time*" + parent contact, goalkeeper, price, dashboard link |
+| New booking (instant confirmation) | Parent | the **Booking approved** email below, sent immediately |
+| New booking request (approval mode, or instant confirmation failed) | Coach (`ADMIN_NOTIFY_EMAIL`) | parent name, program, date/time and time zone, location, reference, dashboard link |
+| New booking request | Parent | acknowledgment that clearly says **not yet confirmed**, request details, Venmo / Zelle note, status link |
+| Booking approved | Parent | confirmed date, time and time zone, location, number of goalkeepers, price, coach contact, an **Add to Google Calendar** link, **BOOK → TRAIN → PAY** Venmo / Zelle reminder |
 | Coach proposes a new time | Parent | proposed time and a link to accept or decline |
 | Parent accepts/declines proposal | Coach | response and dashboard link |
 | Request declined | Parent | optional reason and a link to request another time |

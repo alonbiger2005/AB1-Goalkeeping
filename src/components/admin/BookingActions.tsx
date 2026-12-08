@@ -143,7 +143,7 @@ export function BookingActions(p: Props) {
       {panel === "payment" && (
         <ActForm formAction={formAction} className="grid gap-3 rounded-lg border border-line p-4 sm:grid-cols-2">
           <Hidden id={p.id} op="payment" />
-          <p className="text-sm text-mute sm:col-span-2">Only record a payment after you have verified it in Venmo.</p>
+          <p className="text-sm text-mute sm:col-span-2">Only record a payment after you have verified it in Venmo or Zelle.</p>
           <label className="block">
             <span className="field-label">Status</span>
             <select name="status" className="field" defaultValue="paid">
@@ -161,12 +161,13 @@ export function BookingActions(p: Props) {
             <span className="field-label">Method</span>
             <select name="method" className="field" defaultValue="venmo">
               <option value="venmo">Venmo</option>
+              <option value="zelle">Zelle</option>
               <option value="cash">Cash</option>
               <option value="other">Other</option>
             </select>
           </label>
           <label className="block">
-            <span className="field-label">Note (e.g. Venmo transaction ID)</span>
+            <span className="field-label">Note (e.g. Venmo or Zelle transaction ID)</span>
             <input name="note" className="field" />
           </label>
           <div className="sm:col-span-2">

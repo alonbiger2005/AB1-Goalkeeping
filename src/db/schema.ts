@@ -27,7 +27,7 @@ export const bookingStatus = pgEnum("booking_status", [
 
 export const paymentStatus = pgEnum("payment_status", [
   "not_due", // not confirmed yet
-  "unpaid", // due after training via Venmo
+  "unpaid", // due after training via Venmo / Zelle
   "paid",
   "waived",
   "refunded",
@@ -279,6 +279,10 @@ export const bookings = pgTable(
     timezone: text("timezone").notNull(),
     startAt: timestamp("start_at", { withTimezone: true }).notNull(),
     endAt: timestamp("end_at", { withTimezone: true }).notNull(),
+    /** Which session this booking belongs to: the booking id for an individual
+     * session, "<programId>@<start ISO>" for a shared group session. Confirmed
+     * bookings may only overlap when their session keys are equal (DB constraint). */
+    sessionKey: text("session_key").notNull(),
     proposedStartAt: timestamp("proposed_start_at", { withTimezone: true }),
     proposedEndAt: timestamp("proposed_end_at", { withTimezone: true }),
     proposalMessage: text("proposal_message"),

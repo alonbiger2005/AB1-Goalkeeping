@@ -27,6 +27,7 @@ let brentwood: string;
 let maryville: string;
 let individual: string;
 let smallGroup: string;
+let group: string;
 
 /** A weekday ~6 days out (Mon–Fri), as a local date string. */
 const targetDate = DateTime.now().setZone(CHI).plus({ days: 6 }).toISODate()!;
@@ -94,6 +95,7 @@ beforeAll(async () => {
   const progs = await dbm.db().select().from(dbm.schema.trainingPrograms);
   individual = progs.find((p) => p.slug === "individual")!.id;
   smallGroup = progs.find((p) => p.slug === "small-group")!.id;
+  group = progs.find((p) => p.slug === "group")!.id;
 
   await settings.setSetting("booking", {
     bookingsEnabled: true,
@@ -104,6 +106,7 @@ beforeAll(async () => {
     maxSessionsPerDay: 6,
     slotIntervalMinutes: 30,
     calendarRequired: true,
+    autoConfirm: false, // approval flow first; instant booking is tested below
   });
   const rules = [];
   for (const locationId of [brentwood, maryville]) for (let d = 1; d <= 7; d++) rules.push({ locationId, weekday: d, startTime: "15:00", endTime: "20:00" });
@@ -243,7 +246,7 @@ describe("Booking lifecycle", () => {
     expect(ev.summary).toBe("AB1 Goalkeeping — Individual Training");
     expect(ev.start).toEqual({ dateTime: at("15:00"), timeZone: CHI });
     expect(ev.description).toContain(b.reference);
-    expect(ev.description).toContain("Payment: Due after training (Venmo)");
+    expect(ev.description).toContain("Payment: Due after training (Venmo / Zelle)");
     expect(ev.extendedProperties?.private?.ab1BookingId).toBe(b.id);
     const confirm = mock.state.emails.find((e) => e.subject.startsWith("Confirmed:"))!;
     expect(confirm.text).toContain("Central Time");
@@ -395,6 +398,83 @@ describe("Authorization problems", () => {
     await expect(
       dbm.db().update(dbm.schema.bookings).set({ status: "confirmed", startAt: b.startAt, endAt: b.endAt }).where(ne(dbm.schema.bookings.id, b.id)),
     ).rejects.toThrow();
+  });
+});
+
+describe("Instant booking + group sessions", () => {
+  // A fresh day with nothing booked yet.
+  const day = DateTime.fromISO(targetDate).plus({ days: 8 }).toISODate()!;
+  const t = (time: string) => at(time, CHI, day);
+
+  beforeAll(async () => {
+    await settings.setSetting("booking", { autoConfirm: true, calendarRequired: true });
+    // Earlier tests may have disconnected / revoked the mock calendar: reconnect.
+    const status = await cal.calendarStatus();
+    if (!status.connected) {
+      await control("reset"); // clears the simulated revocation
+      const r = await fetch(cal.buildAuthUrl("state-instant"), { redirect: "manual" });
+      const code = new URL(r.headers.get("location")!).searchParams.get("code")!;
+      await cal.completeOAuth(code);
+    }
+  });
+
+  it("confirms instantly: Google event created, coach + parent emailed (with Add to Google Calendar)", async () => {
+    const before = mock.state.emails.length;
+    const b = await svc.createBookingRequest(baseRequest({ guardianName: "Jordan Lee", startAt: t("15:00") }));
+    expect(b.status).toBe("confirmed");
+    expect(b.syncStatus).toBe("synced");
+    expect(mock.state.events.get(b.calendarEventId!)).toBeTruthy();
+    const sent = mock.state.emails.slice(before);
+    const coach = sent.find((e) => e.to[0] === "coach@example.com")!;
+    expect(coach.subject).toMatch(/^New booking: Jordan Lee — Individual Training/);
+    expect(coach.text).toMatch(/^Alon, Jordan Lee booked Individual Training for .+ at 3:00 PM \(Central Time\)\./);
+    const parent = sent.find((e) => e.subject.startsWith("Confirmed:"))!;
+    expect(parent.to[0]).toMatch(/^parent/);
+    expect(parent.text).toContain("https://calendar.google.com/calendar/render?action=TEMPLATE");
+    expect(parent.text).toContain("Venmo / Zelle");
+  });
+
+  it("an individual session takes the whole slot", async () => {
+    await expect(svc.createBookingRequest(baseRequest({ programId: smallGroup, startAt: t("15:00") }))).rejects.toThrow(/no longer available/);
+    const avail = await svc.getPublicAvailability(brentwood, day, 1, smallGroup);
+    expect(avail.state).toBe("ok");
+    expect(avail.slots.map((s) => s.start)).not.toContain(t("15:00"));
+  });
+
+  it("small group: 1 + 2 goalkeepers share one session; it then closes and other programs can't use it", async () => {
+    const first = await svc.createBookingRequest(baseRequest({ programId: smallGroup, playerCount: 1, startAt: t("17:00") }));
+    expect(first.status).toBe("confirmed");
+    expect(first.totalCents).toBe(5500);
+    let avail = await svc.getPublicAvailability(brentwood, day, 1, smallGroup);
+    expect(avail.slots.find((s) => s.start === t("17:00"))?.seatsLeft).toBe(2);
+    // Other programs never see that time.
+    for (const p of [individual, group]) {
+      const other = await svc.getPublicAvailability(brentwood, day, 1, p);
+      expect(other.slots.map((s) => s.start)).not.toContain(t("17:00"));
+    }
+    await expect(svc.createBookingRequest(baseRequest({ programId: individual, startAt: t("17:00") }))).rejects.toThrow(/no longer available/);
+    await expect(svc.createBookingRequest(baseRequest({ programId: smallGroup, playerCount: 3, startAt: t("17:00") }))).rejects.toThrow(/enough spots/);
+    const second = await svc.createBookingRequest(baseRequest({ programId: smallGroup, playerCount: 2, startAt: t("17:00") }));
+    expect(second.status).toBe("confirmed");
+    expect(second.sessionKey).toBe(first.sessionKey);
+    avail = await svc.getPublicAvailability(brentwood, day, 1, smallGroup);
+    expect(avail.slots.map((s) => s.start)).not.toContain(t("17:00"));
+    await expect(svc.createBookingRequest(baseRequest({ programId: smallGroup, startAt: t("17:00") }))).rejects.toThrow(/enough spots|no longer available/);
+  });
+
+  it("concurrent joins never overbook a group session", async () => {
+    const results = await Promise.allSettled(
+      Array.from({ length: 4 }, () => svc.createBookingRequest(baseRequest({ programId: group, playerCount: 2, startAt: t("19:00") }))),
+    );
+    // Group holds 5 → two bookings of 2 fit, the rest are refused.
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(2);
+  });
+
+  it("the database allows a shared group session but still blocks other overlaps", async () => {
+    const rows = await dbm.db().select().from(dbm.schema.bookings).where(eq(dbm.schema.bookings.startAt, new Date(t("17:00"))));
+    expect(rows.filter((r) => r.status === "confirmed")).toHaveLength(2);
+    const [ind] = await dbm.db().select().from(dbm.schema.bookings).where(eq(dbm.schema.bookings.startAt, new Date(t("15:00"))));
+    await expect(dbm.db().update(dbm.schema.bookings).set({ startAt: new Date(t("17:00")), endAt: new Date(t("18:00")) }).where(eq(dbm.schema.bookings.id, ind.id))).rejects.toThrow();
   });
 });
 

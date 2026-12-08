@@ -126,6 +126,64 @@ describe("availability engine", () => {
     expect(res).toEqual([["2026-12-08T20:30:00.000Z", "2026-12-08T21:00:00.000Z"]]);
   });
 
+  describe("group capacity", () => {
+    const SG = { id: "small-group", capacity: 3 };
+    const IND = { id: "individual", capacity: 1 };
+    const fourPm = { start: "2026-12-08T22:00:00Z", end: "2026-12-08T23:00:00Z" };
+
+    it("an individual session takes the whole slot for every program", () => {
+      const held = [{ ...fourPm, programId: IND.id, seats: 1 }];
+      for (const program of [IND, SG]) {
+        expect(computeSlots(base({ bookings: held, program })).map((s) => s.localTime)).toEqual(["3:00 PM", "5:00 PM", "6:00 PM"]);
+      }
+    });
+
+    it("a small-group booking leaves the remaining spots open for the same program only", () => {
+      const held = [{ ...fourPm, programId: SG.id, seats: 1 }];
+      const sg = computeSlots(base({ bookings: held, program: SG }));
+      expect(sg.find((s) => s.localTime === "4:00 PM")?.seatsLeft).toBe(2);
+      expect(sg.find((s) => s.localTime === "3:00 PM")?.seatsLeft).toBe(3);
+      // Individual and group (other program) cannot use that time.
+      expect(computeSlots(base({ bookings: held, program: IND })).map((s) => s.localTime)).not.toContain("4:00 PM");
+      expect(computeSlots(base({ bookings: held, program: { id: "group", capacity: 5 } })).map((s) => s.localTime)).not.toContain("4:00 PM");
+    });
+
+    it("closes a group session once it is full and checks seats per booking", () => {
+      const two = [
+        { ...fourPm, programId: SG.id, seats: 1 },
+        { ...fourPm, programId: SG.id, seats: 1 },
+      ];
+      const input = base({ bookings: two, program: SG });
+      expect(checkSlot(input, fourPm.start, 1)).toBeNull();
+      expect(checkSlot(input, fourPm.start, 2)).toBe("session_full");
+      const full = base({ bookings: [...two, { ...fourPm, programId: SG.id, seats: 1 }], program: SG });
+      expect(computeSlots(full).map((s) => s.localTime)).not.toContain("4:00 PM");
+      expect(checkSlot(full, fourPm.start)).toBe("session_full");
+    });
+
+    it("a group session at 4:00 blocks an overlapping 4:30 start, even for the same program", () => {
+      const s = base({ bookings: [{ ...fourPm, programId: SG.id, seats: 1 }], program: SG });
+      s.settings.slotIntervalMinutes = 30;
+      const times = computeSlots(s).map((x) => x.localTime);
+      expect(times).toContain("4:00 PM");
+      expect(times).not.toContain("4:30 PM");
+      expect(times).not.toContain("3:30 PM");
+    });
+
+    it("joining ignores the session's own calendar event but not other busy time", () => {
+      const held = [{ ...fourPm, programId: SG.id, seats: 1 }];
+      expect(computeSlots(base({ bookings: held, program: SG, calendarBusy: [fourPm] })).map((s) => s.localTime)).toContain("4:00 PM");
+      const clash = [{ start: "2026-12-08T22:00:00Z", end: "2026-12-08T23:30:00Z" }];
+      expect(computeSlots(base({ bookings: held, program: SG, calendarBusy: clash })).map((s) => s.localTime)).not.toContain("4:00 PM");
+    });
+
+    it("joining an existing session does not count against max sessions per day", () => {
+      const s = base({ bookings: [{ ...fourPm, programId: SG.id, seats: 1 }], program: SG });
+      s.settings.maxSessionsPerDay = 1;
+      expect(computeSlots(s).map((x) => x.localTime)).toEqual(["4:00 PM"]);
+    });
+  });
+
   it("never mixes zones: a Chicago slot displayed for an Eastern location shifts one hour", () => {
     const iso = computeSlots(base())[0].start;
     expect(DateTime.fromISO(iso).setZone(NY).toFormat("h:mm a")).toBe("4:00 PM");

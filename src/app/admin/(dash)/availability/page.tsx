@@ -57,6 +57,12 @@ export default async function AvailabilityPage() {
               </Field>
             </div>
             <Toggle
+              name="autoConfirm"
+              label="Confirm bookings instantly"
+              defaultChecked={settings.autoConfirm}
+              hint="On: a booking is confirmed the moment a family books — it goes straight onto your Google Calendar and both of you get an email. Off: each booking waits for your approval."
+            />
+            <Toggle
               name="calendarRequired"
               label="Require Google Calendar"
               defaultChecked={settings.calendarRequired}

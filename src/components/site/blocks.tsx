@@ -96,7 +96,7 @@ export function BookingCta() {
           <p className="font-display text-lg font-bold uppercase tracking-[0.2em]">Book → Train → Pay</p>
           <h2 className="display mt-3 text-6xl md:text-8xl">Ready to train?</h2>
           <p className="mt-4 max-w-xl text-lg text-ink/75">
-            Request a session in minutes. No payment up front — payment is collected after your training session via Venmo.
+            Book a session in minutes. No payment up front — payment is collected after your training session via Venmo / Zelle.
           </p>
         </div>
         <div className="flex flex-wrap gap-4">
@@ -157,7 +157,7 @@ export function PaymentNotice({ venmoUsername, className = "" }: { venmoUsername
         $
       </span>
       <div>
-        <p className="font-semibold text-white">Payment is collected after your training session via Venmo.</p>
+        <p className="font-semibold text-white">Payment is collected after your training session via Venmo / Zelle.</p>
         <p className="mt-1 text-sm text-white/70">
           No payment or card details are needed to book.{" "}
           {venmoUsername ? (
@@ -165,7 +165,7 @@ export function PaymentNotice({ venmoUsername, className = "" }: { venmoUsername
               Venmo: <strong className="text-white">@{venmoUsername}</strong>
             </>
           ) : (
-            "Venmo details are shared once your session is confirmed."
+            "Venmo / Zelle details are shared once your session is confirmed."
           )}
         </p>
       </div>
