@@ -259,14 +259,14 @@ export const LOCATIONS = [
     name: "Brentwood / Nashville",
     area: "Middle Tennessee",
     timezone: "America/Chicago",
-    notes: "Exact field confirmed when your booking is approved.",
+    notes: "Alon confirms the exact field after you book.",
     sortOrder: 1,
   },
   {
     name: "Maryville / Knoxville",
     area: "East Tennessee",
     timezone: "America/New_York",
-    notes: "Exact field confirmed when your booking is approved.",
+    notes: "Alon confirms the exact field after you book.",
     sortOrder: 2,
   },
 ];

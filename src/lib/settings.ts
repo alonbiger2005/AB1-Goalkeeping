@@ -79,7 +79,7 @@ const policies = z.object({
   waiverText: z.string().default(""),
   trainingLocationNote: z
     .string()
-    .default("Sessions take place at outdoor fields in the selected area. The exact field is confirmed by Alon when your booking is approved."),
+    .default("Sessions take place at outdoor fields in the selected area. Alon confirms the exact field with you after you book."),
 });
 
 export const SETTINGS = { profile, booking, venmo, announcement, method, policies } as const;
