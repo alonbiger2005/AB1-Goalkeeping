@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { freeFromAncestors } from "@/lib/theater";
 
 /** YouTube video id from a youtube(-nocookie).com/embed/ID URL, else null. */
 export function youtubeId(embedUrl: string): string | null {
@@ -14,20 +15,76 @@ export function youtubeId(embedUrl: string): string | null {
  */
 export function VideoEmbed({ embedUrl, title, stretch = false }: { embedUrl: string; title: string; stretch?: boolean }) {
   const [playing, setPlaying] = useState(false);
+  const [big, setBig] = useState(false);
+  const outer = useRef<HTMLDivElement>(null);
   const id = youtubeId(embedUrl);
+
+  // Enlarged: fill the window (the photo-lightbox look); Escape or the backdrop closes.
+  useEffect(() => {
+    if (!big || !outer.current) return;
+    const restore = freeFromAncestors(outer.current);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setBig(false);
+    const onFs = () => !document.fullscreenElement && setBig(false);
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("fullscreenchange", onFs);
+    return () => {
+      restore();
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("fullscreenchange", onFs);
+      if (document.fullscreenElement === outer.current) void document.exitFullscreen().catch(() => {});
+    };
+  }, [big]);
+
+  function enlarge() {
+    setBig(true);
+    // True full screen where the browser allows it; otherwise the window-filling view stays.
+    outer.current?.requestFullscreen?.().catch(() => {});
+  }
+
   if (!id || playing) {
     return (
-      <div className="aspect-video overflow-hidden rounded-xl border border-line bg-black">
-        <iframe
-          src={id ? `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0` : embedUrl}
-          title={title}
-          loading="lazy"
-          allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
-          allowFullScreen
-          // YouTube refuses to play embeds without a referrer (player error 153).
-          referrerPolicy="strict-origin-when-cross-origin"
-          className="h-full w-full"
-        />
+      <div
+        ref={outer}
+        onClick={(e) => big && e.target === e.currentTarget && setBig(false)}
+        className={big ? "fixed inset-0 flex cursor-zoom-out flex-col items-center justify-center gap-3 bg-black/90 p-4" : undefined}
+        style={big ? { zIndex: 2147483646 } : undefined}
+        role={big ? "dialog" : undefined}
+        aria-modal={big || undefined}
+        aria-label={big ? title : undefined}
+      >
+        <div
+          className={`aspect-video overflow-hidden bg-black ${big ? "w-[min(94vw,calc(84vh*16/9))] rounded-lg" : "rounded-xl border border-line"}`}
+        >
+          <iframe
+            src={id ? `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1` : embedUrl}
+            title={title}
+            loading="lazy"
+            allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+            allowFullScreen
+            // YouTube refuses to play embeds without a referrer (player error 153).
+            referrerPolicy="strict-origin-when-cross-origin"
+            className="h-full w-full"
+          />
+        </div>
+        {big ? (
+          <button type="button" onClick={() => setBig(false)} className="btn btn-outline !min-h-10 !text-sm">
+            Close
+          </button>
+        ) : (
+          <div className="mt-2 flex justify-end">
+            <button
+              type="button"
+              onClick={enlarge}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line px-3 text-sm text-white/80 hover:border-volt hover:text-volt"
+              aria-label={`Enlarge video: ${title}`}
+            >
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+                <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+              </svg>
+              Enlarge
+            </button>
+          </div>
+        )}
       </div>
     );
   }
