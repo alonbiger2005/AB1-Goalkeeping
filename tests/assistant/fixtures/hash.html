@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hash-routed preview | Assistant fixture</title>
+    <style>
+      body {
+        margin: 0;
+        background: #f5f7f7;
+        color: #111;
+        font-family: system-ui, sans-serif;
+      }
+      main {
+        max-width: 680px;
+        margin: 0 auto;
+        padding: 32px 16px;
+      }
+      section[hidden] {
+        display: none;
+      }
+    </style>
+    <!-- The preview inlines its CSS and supplies its own adapters, routes and navigation. -->
+    <link rel="stylesheet" href="/assistant/assistant.css" />
+  </head>
+  <body>
+    <main>
+      <section data-route="home"><h1>Home</h1><p>Welcome.</p></section>
+      <section data-route="about" hidden><h1>About Alon</h1><p>About page.</p></section>
+      <section data-route="book/individual" hidden>
+        <h1>Book Individual</h1>
+        <form id="indivForm" onsubmit="event.preventDefault(); document.getElementById('done').hidden = false;">
+          <label for="kid">Goalkeeper's name</label>
+          <input id="kid" name="kid" />
+          <label for="when">Preferred day</label>
+          <select id="when" name="when"><option value="">Choose…</option><option>Saturday</option><option>Sunday</option></select>
+          <button type="submit">Send request</button>
+        </form>
+        <p id="done" role="status" hidden>Request sent.</p>
+      </section>
+    </main>
+    <script>
+      function route() {
+        var r = location.hash.replace(/^#/, "") || "home";
+        document.querySelectorAll("section[data-route]").forEach(function (s) {
+          s.hidden = s.getAttribute("data-route") !== r;
+        });
+      }
+      window.addEventListener("hashchange", route);
+      route();
+      window.__navigated = [];
+      window.siteAssistantConfig = {
+        cssHref: false,
+        routes: [
+          { label: "About", href: "#about", say: "Here's Alon's story." },
+          {
+            label: "Book",
+            say: "Which program?",
+            children: [{ label: "Individual", href: "#book/individual", fill: true }],
+          },
+        ],
+        navigate: function (href) {
+          window.__navigated.push(href);
+          location.hash = href;
+        },
+      };
+    </script>
+    <script src="/assistant/assistant.js"></script>
+  </body>
+</html>

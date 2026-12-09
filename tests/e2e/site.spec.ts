@@ -403,6 +403,52 @@ test.describe.serial("coach + parent journey", () => {
     }
   });
 
+  test("the site assistant fills the real booking questionnaire by conversation (never submits)", async ({ page }) => {
+    const chip = (name: string | RegExp) => page.locator("#asChips").getByRole("button", { name, exact: typeof name === "string" });
+    const last = () => page.locator("#asLog .as-bot .as-text").last();
+    const say = async (t: string) => {
+      await page.locator("#asInput").fill(t);
+      await page.locator("#asInput").press("Enter");
+    };
+    await page.goto("/book?program=individual");
+    await page.locator("#asBtn").click();
+    await expect(page.locator("#asPanel")).toBeVisible();
+    await chip("Fill in this form").click();
+    // Step 1: the program is already chosen → continue.
+    await chip("Continue").click();
+    await expect(last()).toContainText("Where do you want to train?");
+    await chip(/Brentwood/).click();
+    await expect(page.locator('input[name="location"]').first()).toBeChecked();
+    await chip("Continue").click();
+    // Date is pre-selected (first open day); the time is asked.
+    await expect(last()).toContainText(/Time/);
+    await chip(/\d:\d\d (AM|PM)/).first().click();
+    await expect(page.locator('input[name="time"]:checked')).toHaveCount(1);
+    await chip("Continue").click();
+    await expect(last()).toHaveText("Goalkeeper's name");
+    await say("Jordan");
+    await expect(page.locator("#athleteName")).toHaveValue("Jordan");
+    await expect(last()).toHaveText("Age group");
+    await chip("U13–U14").click();
+    await expect(last()).toHaveText("Experience level");
+    await chip("Competitive club").click();
+    await expect(page.locator("#experienceLevel")).toHaveValue("Competitive club");
+    await chip("Skip").click(); // training goals are optional
+    await chip("Continue").click();
+    await expect(last()).toHaveText("Parent / guardian name");
+    await say("Morgan Parent");
+    await say("morgan at example dot com");
+    await expect(page.locator("#guardianEmail")).toHaveValue("morgan@example.com");
+    await say("615-555-0142");
+    await chip("Review booking").click();
+    await expect(page.getByText("Review & book")).toBeVisible();
+    await expect(last()).toContainText("I am the parent or legal guardian");
+    await chip("Yes").click();
+    await expect(page.locator("#asLog")).toContainText("I won't send anything until you do");
+    await expect(page.locator("#booking-steps").getByRole("button", { name: "Book session" })).toBeEnabled();
+    await expect(page.getByText("You're booked!")).toHaveCount(0); // nothing submitted
+  });
+
   test("coach sees the confirmed booking and records the payment after training", async ({ page }) => {
     await page.goto("/admin/login");
     await page.getByLabel("Email").fill("e2e-admin@example.com");

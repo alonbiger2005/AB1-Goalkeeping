@@ -196,18 +196,18 @@ export function BookingForm({
   }
 
   const nextBtn = (label: string, enabled: boolean, onClick: () => void) => (
-    <button type="button" className="btn btn-primary" disabled={!enabled} onClick={onClick}>
+    <button type="button" className="btn btn-primary" data-assistant="next" disabled={!enabled} onClick={onClick}>
       {label}
     </button>
   );
   const backBtn = (to: number) => (
-    <button type="button" className="btn btn-outline" onClick={() => go(to)}>
+    <button type="button" className="btn btn-outline" data-assistant="back" onClick={() => go(to)}>
       Back
     </button>
   );
 
   return (
-    <div id="booking-steps" className="grid scroll-mt-28 gap-10 lg:grid-cols-12">
+    <div id="booking-steps" data-assistant-form className="grid scroll-mt-28 gap-10 lg:grid-cols-12">
       <div className="lg:col-span-8">
         <ol className="mb-8 flex gap-1.5" aria-label="Booking steps">
           {STEPS.map((s, i) => (
@@ -230,7 +230,7 @@ export function BookingForm({
             <div className="grid gap-4 sm:grid-cols-3">
               {programs.map((p) => (
                 <label key={p.id} className="card cursor-pointer p-5 transition-colors has-[:checked]:border-volt has-[:checked]:bg-volt/[0.06] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-volt">
-                  <input type="radio" name="program" value={p.id} checked={programId === p.id} onChange={() => chooseProgram(p.id)} className="sr-only" />
+                  <input type="radio" name="program" value={p.id} data-assistant-label={`${p.name} · ${formatUSD(p.pricePerPlayerCents)}`} checked={programId === p.id} onChange={() => chooseProgram(p.id)} className="sr-only" />
                   <span className="block text-xs font-semibold uppercase tracking-wider text-mute">{playerRange(p)}</span>
                   <span className="display mt-1 block text-2xl">{p.name}</span>
                   <span className="mt-3 block font-display text-3xl font-extrabold italic text-volt">
@@ -258,6 +258,7 @@ export function BookingForm({
                   <input
                     type="radio"
                     name="location"
+                    data-assistant-label={l.name}
                     className="sr-only"
                     checked={locationId === l.id}
                     onChange={() => {
@@ -396,7 +397,7 @@ export function BookingForm({
                               key={s.start}
                               className={`cursor-pointer rounded-lg border px-2 py-3 text-center font-semibold transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-volt ${slot?.start === s.start ? "border-volt bg-volt text-ink" : "border-line hover:border-white"}`}
                             >
-                              <input type="radio" name="time" value={s.start} className="sr-only" checked={slot?.start === s.start} onChange={() => setSlot(s)} />
+                              <input type="radio" name="time" value={s.start} data-assistant-label={s.capacity > 1 ? `${s.localTime} (${s.seatsLeft} of ${s.capacity} spots left)` : s.localTime} className="sr-only" checked={slot?.start === s.start} onChange={() => setSlot(s)} />
                               {s.localTime}
                               {s.capacity > 1 && (
                                 <span className={`block text-xs font-normal ${slot?.start === s.start ? "text-ink/70" : "text-white/60"}`}>
@@ -513,7 +514,7 @@ export function BookingForm({
             )}
             <div className="mt-10 flex justify-between">
               {backBtn(4)}
-              <button type="button" className="btn btn-primary" disabled={!policyAccepted || (waiverRequired && !waiverAccepted) || pending} onClick={submit}>
+              <button type="button" className="btn btn-primary" data-assistant="submit" disabled={!policyAccepted || (waiverRequired && !waiverAccepted) || pending} onClick={submit}>
                 {pending ? "Booking…" : autoConfirm ? "Book session" : "Send request"}
               </button>
             </div>
