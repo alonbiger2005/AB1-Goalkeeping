@@ -37,7 +37,6 @@ export const CAREER_MEDIA: CareerMediaSeed[] = [
   { section: "Youth Soccer — Israel", kind: "image", title: "SC Kadima Tzoran", url: "/media/career/kadima-black-kit.webp", alt: "Alon Biger on the field in SC Kadima Tzoran's black training kit", credit: ALON, sourceUrl: "", category: "international", rights: "founder_owned", sortOrder: 9 },
   { section: "Youth Soccer — Israel", kind: "video", title: "Best saves — 2021–2022 season (Israel)", url: YT("zhTmfNhdNBg"), alt: "Alon Biger best saves, 2021–2022 season in Israel", credit: "Alon Biger — YouTube", sourceUrl: YT("zhTmfNhdNBg"), category: "international", rights: "founder_owned", sortOrder: 10 },
   // Tennessee Soccer Club
-  { section: "Tennessee Soccer Club", kind: "image", title: "No. 1 — Tennessee Soccer Club, 2023–24", url: "/media/career/tsc-ustar-2023.webp", alt: "Alon Biger in Tennessee Soccer Club's yellow No. 1 goalkeeper kit", credit: "Alon Biger — YouTube (2023 club highlights)", sourceUrl: YT("mO1-l9boa_4"), category: "playing_career", rights: "founder_owned", sortOrder: 20 },
   { section: "Tennessee Soccer Club", kind: "video", title: "2023 club season highlights", url: YT("mO1-l9boa_4"), alt: "Alon Biger 2023 club season highlights", credit: "Alon Biger — YouTube", sourceUrl: YT("mO1-l9boa_4"), category: "playing_career", rights: "founder_owned", sortOrder: 21 },
   // Alon confirmed the 2022 club season video belongs to Tennessee Soccer Club.
   { section: "Tennessee Soccer Club", kind: "video", title: "2022 club season highlights", url: YT("SL7yYuIVis8"), alt: "Alon Biger 2022 club season highlights", credit: "Alon Biger — YouTube", sourceUrl: YT("SL7yYuIVis8"), category: "playing_career", rights: "founder_owned", sortOrder: 22 },
@@ -82,7 +81,7 @@ export const CAREER_MEDIA: CareerMediaSeed[] = [
 export const HIDDEN_SECTIONS = ["International Tour"];
 
 /** Media rows to delete if present (removed from the site at the founder's request). */
-export const REMOVED_MEDIA_URLS = ["/media/career/tour-2026-venice.webp", "/media/career/tour-2026-coast.webp"];
+export const REMOVED_MEDIA_URLS = ["/media/career/tour-2026-venice.webp", "/media/career/tour-2026-coast.webp", "/media/career/tsc-ustar-2023.webp"];
 
 export function youtubeEmbed(url: string): string | null {
   const id = new URL(url).searchParams.get("v");

@@ -74,7 +74,8 @@ test.describe("public pages", () => {
     await expect(panel.getByRole("img", { name: /Dream FC starting lineup/ })).toBeVisible();
     await expect(panel.getByRole("img", { name: "Dream FC logo" })).toBeVisible();
     await page.getByRole("tab", { name: /Tennessee Soccer Club/ }).click();
-    await expect(panel.getByRole("img", { name: /in Tennessee Soccer Club's yellow No\. 1 goalkeeper kit/ })).toBeVisible();
+    await expect(panel.getByRole("img", { name: /playing the ball out in Tennessee Soccer Club's yellow No\. 1 kit/ })).toBeVisible();
+    await expect(panel.locator('img[src*="tsc-ustar-2023"]')).toHaveCount(0); // removed at the founder's request
     await expect(panel.getByRole("img", { name: /diving full stretch/ })).toBeVisible();
     await page.getByRole("tab", { name: /Youth Soccer/ }).click();
     await expect(panel.getByRole("img", { name: /2020–21 youth league \(Sharon\) champions plate/ })).toBeVisible();
