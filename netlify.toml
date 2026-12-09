@@ -5,3 +5,7 @@
 
 [build.environment]
   NODE_VERSION = "22"
+
+# Declared explicitly so uploads made outside Git (CLI/API) still run the Next.js runtime.
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
