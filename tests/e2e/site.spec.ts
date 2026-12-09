@@ -403,6 +403,38 @@ test.describe.serial("coach + parent journey", () => {
     }
   });
 
+  test("the site assistant answers from the site's FAQ and Alon's published career, offline (no AI)", async ({ page }) => {
+    const apiCalls: string[] = [];
+    page.on("request", (r) => {
+      if (r.url().includes("/api/assistant")) apiCalls.push(r.url());
+    });
+    const last = () => page.locator("#asLog .as-bot .as-text").last();
+    const say = async (t: string) => {
+      await page.locator("#asInput").fill(t);
+      await page.locator("#asInput").press("Enter");
+    };
+    await page.goto("/");
+    await page.locator("#asBtn").click();
+    await page.locator("#asChips").getByRole("button", { name: "Ask a question", exact: true }).click();
+    await say("What should my goalkeeper bring?");
+    await expect(last()).toHaveText("Goalkeeper gloves, appropriate footwear for grass or turf, water, and weather-appropriate training clothes.");
+    await say("Where did Alon play high school soccer?");
+    await expect(last()).toContainText("Ravenwood High School");
+    await say("Where is Alon from?");
+    await expect(last()).toContainText("Kfar Saba");
+    await say("Where are the sessions?");
+    await expect(last()).toContainText("Smith Park");
+    await say("How do I cancel?");
+    await expect(last()).toContainText("View or cancel booking");
+    await say("What coaching experience does he have?");
+    await expect(last()).toContainText("Maryville College Soccer Camps");
+    const panel = page.locator("#asPanel");
+    await expect(panel).not.toContainText(/\bAI\b/);
+    await expect(panel).not.toContainText("go only into this form");
+    await expect(page.locator("#asChips").getByRole("button", { name: "About Alon", exact: true })).toBeVisible();
+    expect(apiCalls).toHaveLength(0);
+  });
+
   test("the site assistant fills the real booking questionnaire by conversation (never submits)", async ({ page }) => {
     const chip = (name: string | RegExp) => page.locator("#asChips").getByRole("button", { name, exact: typeof name === "string" });
     const last = () => page.locator("#asLog .as-bot .as-text").last();
@@ -415,7 +447,7 @@ test.describe.serial("coach + parent journey", () => {
     await expect(page.locator("#asPanel")).toBeVisible();
     // Prices come from the database (the layout passes the live programs).
     await say("how much is a session?");
-    await expect(last()).toContainText("Individual Training $70 (1 goalkeeper)");
+    await expect(last()).toContainText("Prices are per goalkeeper, per session: Individual Training $70");
     await chip("Main menu").click();
     await chip("Fill in this form").click();
     // Step 1: the program is already chosen → continue.

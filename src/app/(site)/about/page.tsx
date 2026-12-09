@@ -5,6 +5,7 @@ import { BookingCta } from "@/components/site/blocks";
 import { VideoEmbed } from "@/components/site/VideoEmbed";
 import { Reveal } from "@/components/ui/Reveal";
 import { PageHero, Section, SectionHeading } from "@/components/ui/Section";
+import { ABOUT_FACTS } from "@/lib/faq";
 import { getProfile, getPublicCareer, recentHighlightVideos } from "@/lib/content";
 
 export const revalidate = 300;
@@ -15,14 +16,6 @@ export const metadata: Metadata = {
   alternates: { canonical: "/about" },
 };
 
-const FACTS = [
-  ["Position", "Goalkeeper"],
-  ["Born", "Kfar Saba, Israel"],
-  ["Hometown", "Brentwood, Tennessee"],
-  ["College", "Maryville College (NCAA D-III)"],
-  ["Jersey", "No. 1"],
-  ["Coaching", "Founder, AB1 Goalkeeping"],
-];
 
 export default async function AboutPage() {
   const [profile, career] = await Promise.all([getProfile(), getPublicCareer()]);
@@ -57,7 +50,7 @@ export default async function AboutPage() {
                 )}
               </div>
               <dl className="card mt-6 divide-y divide-line">
-                {FACTS.map(([k, v]) => (
+                {ABOUT_FACTS.map(([k, v]) => (
                   <div key={k} className="flex justify-between gap-4 px-5 py-3.5 text-sm">
                     <dt className="text-mute">{k}</dt>
                     <dd className="text-right font-semibold">{v}</dd>

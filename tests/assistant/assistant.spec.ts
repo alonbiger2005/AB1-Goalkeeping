@@ -28,6 +28,11 @@ const fixtureState = (page: Page) => page.evaluate(() => (window as any).__fixtu
 /** Mocks /api/assistant. GET = health; POST is answered by `post`. */
 async function mockBackend(page: Page, health: boolean, post?: (body: any, route: Route) => Promise<void> | void) {
   const posted: any[] = [];
+  // AI is off by default; these tests turn it on by giving the widget an endpoint.
+  await page.addInitScript(() => {
+    let v: any = { endpoint: "/api/assistant" };
+    Object.defineProperty(window, "siteAssistantConfig", { configurable: true, get: () => v, set: (x) => (v = { endpoint: "/api/assistant", ...x }) });
+  });
   await page.route("**/api/assistant", async (route) => {
     const req = route.request();
     if (req.method() === "GET") return route.fulfill({ json: { ok: health } });
@@ -51,8 +56,8 @@ test.describe("widget shell", () => {
     await expect(page.locator("#asLog")).toHaveAttribute("role", "log");
     await expect(page.locator("#asLog")).toHaveAttribute("aria-live", "polite");
     await expect(page.locator("#asLog")).toContainText("fill in a form with you");
-    await expect(page.locator("#asNote")).toContainText("Your answers go only into this form");
-    await expect(page.locator("#asSub")).toContainText("works without AI");
+    await expect(page.locator("#asNote")).toHaveCount(0);
+    await expect(page.locator("#asSub")).toContainText("Find a training, book a session, or ask a question");
     await page.keyboard.press("Escape");
     await expect(page.locator("#asPanel")).toBeHidden();
     await expect(btn).toBeFocused();
@@ -455,13 +460,24 @@ test.describe("voice input", () => {
 });
 
 test.describe("AI layer (mocked backend)", () => {
+  test("off by default: no endpoint, never contacts a backend", async ({ page }) => {
+    const calls: string[] = [];
+    page.on("request", (r) => { if (r.url().includes("/api/")) calls.push(r.url()); });
+    await page.goto("/");
+    await openAssistant(page);
+    await chip(page, "Ask a question").click();
+    await answer(page, "How do I pay for a session?");
+    await expect(lastQuestion(page)).toContainText("Venmo or Zelle");
+    await expect(page.locator("#asPanel")).not.toContainText(/\bAI\b/);
+    expect(calls).toHaveLength(0);
+  });
+
   test("health check off: no AI features, offline FAQ answers", async ({ page }) => {
     const posted = await mockBackend(page, false);
     await page.goto("/");
     await openAssistant(page);
     await expect(chip(page, "Fill in this form")).toBeVisible();
     await expect(chip(page, "Fill from a description")).toHaveCount(0);
-    await expect(page.locator("#asSub")).toContainText("works without AI");
     await answer(page, "How do I pay for a session?");
     await expect(lastQuestion(page)).toContainText("Venmo or Zelle");
     expect(posted).toHaveLength(0);
@@ -491,8 +507,6 @@ test.describe("AI layer (mocked backend)", () => {
     const posted = await mockBackend(page, true, (body, route) => route.fulfill({ json: { text: "There's a parking lot next to most fields." } }));
     await page.goto("/");
     await openAssistant(page);
-    await expect(page.locator("#asSub")).toContainText("AI answers");
-    await expect(page.locator("#asNote")).toContainText("AI features send your text to an AI service");
     await expect(chip(page, "Fill from a description")).toBeVisible();
     await answer(page, "Is there parking near the field?");
     await expect(lastQuestion(page)).toHaveText("There's a parking lot next to most fields.");
@@ -532,7 +546,7 @@ test.describe("AI layer (mocked backend)", () => {
     await mockBackend(page, true, (body, route) => route.fulfill({ status: 500, json: { error: "boom" } }));
     await page.goto("/?step=1");
     await openAssistant(page);
-    await expect(page.locator("#asSub")).toContainText("AI answers");
+    await expect(chip(page, "Fill from a description")).toBeVisible();
     await answer(page, "Do you have parking?");
     await expect(page.locator("#asLog")).toContainText("isn't answering right now");
     await expect(lastQuestion(page)).toContainText("(615) 767-3883");

@@ -1,13 +1,27 @@
 import Script from "next/script";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
-import { getActivePrograms, getAnnouncement, getProfile } from "@/lib/content";
+import { getActiveLocations, getActivePrograms, getAnnouncement, getBookingSettings, getPolicies, getProfile, getPublicCareer, getPublicCoaching } from "@/lib/content";
+import { assistantFaqs, bookingFaqs } from "@/lib/faq";
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
-  const [profile, announcement, programs] = await Promise.all([getProfile(), getAnnouncement(), getActivePrograms()]);
-  // The assistant quotes prices only from the live programs (never hardcoded).
+  const [profile, announcement, programs, locations, settings, policies, career, coaching] = await Promise.all([
+    getProfile(),
+    getAnnouncement(),
+    getActivePrograms(),
+    getActiveLocations(),
+    getBookingSettings(),
+    getPolicies(),
+    getPublicCareer(),
+    getPublicCoaching(),
+  ]);
+  // The assistant runs offline (no AI): it answers from the site's own FAQ and published About /
+  // Career / Coaching content, and quotes prices only from the live programs.
+  const faq = assistantFaqs({ booking: bookingFaqs({ programs, locations, settings, policies }), profile, career, coaching });
   const assistantConfig = {
     programs: programs.map((p) => ({ slug: p.slug, name: p.name, price: p.pricePerPlayerCents, min: p.minPlayers, max: p.maxPlayers })),
+    phone: profile.phoneDisplay,
+    faq: faq.map((f) => ({ label: f.label, match: f.match, answer: f.a, chips: f.links })),
   };
   return (
     <>

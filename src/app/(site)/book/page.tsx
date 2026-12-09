@@ -4,7 +4,7 @@ import { BookingForm } from "@/components/booking/BookingForm";
 import { PaymentNotice, ProgramCards } from "@/components/site/blocks";
 import { PageHero, Section, SectionHeading } from "@/components/ui/Section";
 import { getActiveLocations, getActivePrograms, getBookingSettings, getPolicies, getProfile, getUpcomingSeasons, getVenmo } from "@/lib/content";
-import { formatUSD } from "@/lib/pricing";
+import { bookingFaqs } from "@/lib/faq";
 import { DateTime } from "luxon";
 import { zoneLabel } from "@/lib/scheduling/availability";
 
@@ -94,44 +94,7 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
   }
 
   /* -------------------- Step 1: programs, prices, locations, FAQ ------------------ */
-  const groupCaps = programs.filter((p) => p.maxPlayers > 1).map((p) => `${p.name.replace(" Training", "").toLowerCase()} up to ${p.maxPlayers}`);
-
-  const faqs = [
-    {
-      q: "How do I pay?",
-      a: "Payment is collected after your training session via Venmo / Zelle. You never pay in advance and no card details are collected on this website.",
-    },
-    {
-      q: "How long is a session?",
-      a: settings.sessionDurationMinutes ? `Sessions are ${settings.sessionDurationMinutes} minutes.` : "Session length is confirmed with you when you book.",
-    },
-    {
-      q: "Is my session confirmed when I book?",
-      a: settings.autoConfirm
-        ? "Yes. As soon as you finish booking, the session is confirmed and you'll get a confirmation email with a link to add it to your Google Calendar."
-        : "Not yet. Your request is marked “pending approval” until Alon reviews it. You'll receive a confirmation email once it's approved — or a suggested alternative time.",
-    },
-    {
-      q: "How do group sessions work?",
-      a: `Each family books — and pays for — their own goalkeeper. Other goalkeepers can book the remaining spots in the same session until it's full${groupCaps.length ? ` (${groupCaps.join(", ")} goalkeepers)` : ""}. An individual session is always just your goalkeeper and Alon.`,
-    },
-    {
-      q: "Where do sessions take place?",
-      a: `${locations.map((l) => `${l.name} (${l.area.charAt(0).toLowerCase()}${l.area.slice(1)})`).join(" and ")}, Tennessee. The booking calendar shows where Alon is on each date. ${policies.trainingLocationNote}`,
-    },
-    {
-      q: "How does pricing work?",
-      a: `Prices are per goalkeeper, per session: ${programs.map((p) => `${p.name} ${formatUSD(p.pricePerPlayerCents)}`).join(", ")}. You only pay for your own goalkeeper — never for anyone else in the session.`,
-    },
-    {
-      q: "Who can book?",
-      a: "Bookings for athletes under 18 must be made by a parent or guardian, who remains the main point of contact.",
-    },
-    {
-      q: "What should my goalkeeper bring?",
-      a: "Goalkeeper gloves, appropriate footwear for grass or turf, water, and weather-appropriate training clothes.",
-    },
-  ];
+  const faqs = bookingFaqs({ programs, locations, settings, policies });
 
   return (
     <>

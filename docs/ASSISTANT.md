@@ -1,13 +1,13 @@
 # Site assistant
 
-A floating chat assistant (bottom right) that helps visitors get around the site and fill in forms by conversation. It works with no AI at all. AI (Claude, through our own backend) is an optional layer that appears only when the backend says it is configured.
+A floating chat assistant (bottom right) that helps visitors get around the site and fill in forms by conversation. On this site it runs **offline only**: no AI service is contacted and no API credits are used. It answers from the site's own FAQ and published About / Career / Coaching content. The widget still contains a dormant AI layer that a host could turn on by setting `endpoint` or `ai`; this site sets neither and has no AI backend route.
 
 | File | What it is |
 | --- | --- |
 | `public/assistant/assistant.js` | The whole widget: one IIFE, no dependencies. Its only global is `window.siteAssistant`. |
 | `public/assistant/assistant.css` | Styles, all scoped to `#asRoot`, `#asBtn`, `#asPanel` and `.as-*`. |
-| `src/app/api/assistant/route.ts` | Optional AI backend: a health check and a call to the Claude Messages API. |
-| `src/lib/assistant/prompt.ts` | Builds the server-side system prompt from the site facts and live programs. |
+| `src/lib/faq.ts` | The site's FAQ (shown on the Book page) and the assistant's answers about booking and about Alon, built from the database. |
+| `src/app/(site)/layout.tsx` | Passes `programs`, `phone` and `faq` to the widget in `window.siteAssistantConfig`. |
 | `tests/assistant/**`, `playwright.assistant.config.ts` | A self-contained test suite that needs no Next server or database. |
 
 ## Add it to a page
@@ -33,7 +33,7 @@ Set `window.siteAssistantConfig` before the script loads, or call `siteAssistant
 window.siteAssistantConfig = {
   title: "AB1 Assistant",
   greeting: "Hi! …",
-  endpoint: "/api/assistant",   // used by the default AI adapter
+  endpoint: null,               // AI backend; null (this site) = AI off, nothing is ever sent
   lang: "",                     // speech language; defaults to <html lang>
   cssHref: null,                // null = auto-detect, false = never inject, or a URL
   formSelectors: ["[data-assistant-form]", "form", "#booking-steps", "main"],
@@ -99,7 +99,15 @@ The static preview passes its own `navigate` and hash routes such as `#book/indi
 
 ### Offline FAQ
 
-`faq` is a list of `{ match: RegExp | string, answer: string, chips?: string[], label?: string }`. Entries that have a `label` appear as quick chips after "Ask a question". When AI is off, or fails, typed questions are matched against this list. If nothing matches, the assistant points to the phone number.
+`faq` is a list of `{ match: RegExp | string, answer: string, chips?: (string | {label, href})[], label?: string }`. Entries that have a `label` appear as quick chips after "Ask a question". Typed questions are matched against the list in order and the first match answers. If nothing matches, the assistant points to the phone number.
+
+On this site the list comes from `assistantFaqs()` in `src/lib/faq.ts`:
+
+- the Book page FAQ, word for word (payment, session length, confirmation, group sessions, locations, prices, who can book, what to bring);
+- cancelling or changing a booking, open times and contact;
+- questions about Alon, built from the published profile, career entries (only verified or founder-provided, never pending items) and coaching entries.
+
+To add or change an answer, edit `src/lib/faq.ts`; the Book page and the assistant update together.
 
 ## How it finds form fields
 
@@ -138,31 +146,9 @@ Multi-step forms work one step at a time. When a step is done, the assistant off
 
 ## AI on/off
 
-AI is off unless the server has a key. Set these in the deployment environment, not in the repo:
+AI is **off** on this site, by choice: the site has no AI backend and the widget's `endpoint` is `null`, so the assistant never contacts an AI service and uses no credits. It also shows no AI notices.
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `ANTHROPIC_API_KEY` | (none) | Turns AI on. It never reaches the browser. |
-| `ASSISTANT_MODEL` | `claude-haiku-5-5` | The Claude model id. |
-| `ASSISTANT_EFFORT` | `low` | Sent as `output_config.effort`. Set it to an empty string to omit it. |
-| `SITE_URL` | (existing) | The only origin the route accepts (CORS). |
-
-`GET /api/assistant` returns `{ ok: true }` only when the key is set. The widget calls this once, when the panel is first opened, and shows the AI features only after a yes:
-
-- **Ask a question**: free-form Q&A about the site.
-- **Fill from a description**: the visitor pastes an email or a description, and the model returns only `{fieldId: value}` for fields the text clearly answers.
-
-`POST /api/assistant` takes `{ task: "qa" | "fill", messages, context }` and returns `{ text }`. The server:
-
-- validates the body with zod;
-- caps the body (24 kB), the messages (12 messages of 4,000 characters each) and the page context (8 kB);
-- rate-limits each IP to 20 requests per 10 minutes;
-- rejects other origins and handles `OPTIONS`;
-- builds **its own** system prompt from `prompt.ts` and the live programs. A `system` field sent by the client is dropped.
-
-On any error the widget says one friendly line and goes back to guided mode.
-
-**AI adapter (`ai`)**: `{ available(): Promise<boolean>, ask({ task, messages, context }): Promise<string> }`. A browser-side adapter, such as the one in the static preview, can call `siteAssistant.buildPrompt(task, { messages, context })` to get the same prompt the server would build.
+The widget keeps a dormant AI layer (free-form Q&A and "Fill from a description"). A host could turn it on by setting `endpoint` to a backend that answers `GET` with `{ ok: true }` and `POST { task, messages, context }` with `{ text }`, or by passing an `ai` adapter `{ available(), ask({ task, messages, context }) }`. That backend must keep its API key on the server. The test suite exercises this path against a mocked backend.
 
 ## Voice
 
@@ -180,9 +166,7 @@ The mic button uses `SpeechRecognition` / `webkitSpeechRecognition` and is hidde
 
 ## Privacy
 
-- In guided mode, nothing leaves the browser. The panel says: "Your answers go only into this form."
-- The AI features say before use that the text is sent to the AI service. Only the open fields' id, label, type and options, the page path and title, and the visitor's text are sent.
-- The route never logs request or response bodies; on an upstream error it logs only the status code. The key stays on the server.
+- Nothing a visitor types leaves the browser through the assistant; answers go only into the page's own form.
 - `sessionStorage` holds only whether the panel is open and any pending navigation, never answers.
 
 ## Tests
@@ -191,11 +175,11 @@ The mic button uses `SpeechRecognition` / `webkitSpeechRecognition` and is hidde
 npx playwright test -c playwright.assistant.config.ts --trace off
 ```
 
-The suite serves `tests/assistant/fixtures` from a small node server (port `ASSISTANT_TEST_PORT`, default 4790) and mocks `/api/assistant` with `page.route`. It covers:
+The suite serves `tests/assistant/fixtures` from a small node server (port `ASSISTANT_TEST_PORT`, default 4790) and, for the dormant AI layer, mocks `/api/assistant` with `page.route`. It covers:
 
 - open/close and accessibility (axe)
 - guided multi-step fill, Back, Clear all and file upload
 - a React-controlled form
 - voice through a mocked SpeechRecognition and a speech adapter
-- the AI paths
+- AI off by default (no requests), and the dormant AI paths against a mocked backend
 - bubble placement and the phone layout

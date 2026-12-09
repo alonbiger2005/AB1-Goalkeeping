@@ -83,7 +83,7 @@
     },
     {
       label: "Locations",
-      match: /\b(where|location|locations|area|areas|field|fields|brentwood|nashville|knoxville|maryville|franklin)\b/i,
+      match: /\b(where|location|locations|area|areas|field|fields|brentwood|nashville|knoxville|franklin)\b/i,
       answer:
         "Brentwood / Nashville during winter break, spring break and summer. Knoxville during the school year. The booking calendar shows where Alon is on each date. Brentwood sessions are at Smith Park (1825 Wilson Pike); Knoxville sessions are at the UT RecSports Fields at Sutherland (3620 Sutherland Ave).",
     },
@@ -115,7 +115,7 @@
     },
     {
       match: /\b(cancel\w*|reschedul\w*|change my (booking|session)|move my (booking|session))\b/i,
-      answer: "To change or cancel a session, call or text Alon at " + PHONE + ".",
+      answer: "Use the \u201cView or cancel booking\u201d link in your confirmation email any time before the session. To move it to another time, cancel and book the new time, or call or text Alon at " + PHONE + ".",
     },
     {
       match: /\b(phone|call|text|contact|e-?mail|reach)\b/i,
@@ -129,10 +129,6 @@
         { label: "About Alon", href: "/about" },
         { label: "Playing career", href: "/career" },
       ],
-    },
-    {
-      match: /\b(privacy|private|my data|data|safe|stored?)\b/i,
-      answer: "Answers you give me go only into the form on this page. If you use an AI feature, the text you send goes to the AI service to get an answer.",
     },
   ];
 
@@ -149,7 +145,7 @@
   var DEFAULTS = {
     title: "AB1 Assistant",
     greeting: "Hi! I can help you find your way around, book a session, or fill in a form with you.",
-    endpoint: "/api/assistant",
+    endpoint: null, // AI is off unless a host sets an endpoint or an `ai` adapter
     lang: "",
     cssHref: null,
     formSelectors: ["[data-assistant-form]", "form", "#booking-steps", "main"],
@@ -1320,7 +1316,8 @@
     };
   }
   function aiAdapter() {
-    return cfg.ai || httpAdapter(cfg.endpoint || DEFAULTS.endpoint);
+    if (cfg.ai) return cfg.ai;
+    return cfg.endpoint ? httpAdapter(cfg.endpoint) : null;
   }
   function checkAI() {
     var check = (S.aiChecking = Promise.resolve()
@@ -1402,7 +1399,6 @@
     });
     R.mic = el("button", { type: "button", class: "as-mic", id: "asMic", "aria-label": "Talk instead of typing", "aria-pressed": "false", title: "Talk", html: ICON.mic, onclick: toggleMic });
     R.send = el("button", { type: "button", class: "as-send", id: "asSend", "aria-label": "Send", title: "Send", html: ICON.send, onclick: sendFromInput });
-    R.note = el("p", { class: "as-note", id: "asNote" });
     R.panel = el(
       "section",
       { id: "asPanel", class: "as-panel", role: "dialog", "aria-labelledby": "asTitle", "aria-describedby": "asSub", hidden: true, onkeydown: onPanelKey },
@@ -1411,7 +1407,6 @@
         R.log,
         R.chips,
         el("div", { class: "as-compose" }, [R.input, R.mic, R.send]),
-        R.note,
       ],
     );
     R.root.appendChild(R.panel);
@@ -1460,11 +1455,10 @@
     var m = S.mode;
     var t;
     if (m === "fill") t = "Filling in the form with you, one question at a time";
-    else if (m === "done") t = "Form check · nothing is sent until you press the button";
-    else if (m === "qa") t = S.ai ? "Answers by AI · may not be perfect" : "Quick answers · works offline";
-    else t = S.ai ? "Guided help, plus AI answers" : "Guided help · works without AI";
+    else if (m === "done") t = "Checking the form with you";
+    else if (m === "qa") t = "Questions about training, booking and Alon";
+    else t = "Find a training, book a session, or ask a question";
     R.sub.textContent = t;
-    R.note.textContent = "Your answers go only into this form." + (S.ai ? " AI features send your text to an AI service." : "");
   }
 
   function scrollLog() {
@@ -1885,7 +1879,7 @@
       mainMenu();
       return;
     }
-    say("Let's go through it together. I'll ask one question at a time.", "Your answers go only into this form.");
+    say("Let's go through it together. I'll ask one question at a time.");
     return nextQuestion();
   }
 
@@ -2545,7 +2539,7 @@
   function startQA() {
     setMode("qa");
     S.awaiting = null;
-    say("What would you like to know?", S.ai ? "Ask anything about training, booking or the site." : "I know the basics: prices, payment, locations, groups and booking.");
+    say("What would you like to know?", "Ask about prices, booking, locations, what to bring, or about Alon.");
     qaChips();
   }
   function qaChips(extra) {
