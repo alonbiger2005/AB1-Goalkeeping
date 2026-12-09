@@ -7,6 +7,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { VerifiedBadge } from "@/components/ui/Section";
+import { careerSlug } from "@/lib/slug";
 import { VideoEmbed } from "./VideoEmbed";
 
 type Entry = {
@@ -60,9 +61,11 @@ export function CareerTimeline({ entries }: { entries: Entry[] }) {
     else dialog.current?.close();
   }, [zoom]);
   useEffect(() => {
+    // Links use readable anchors (#tennessee-soccer-club); older links used the entry id.
     const fromHash = () => {
-      const id = window.location.hash.slice(1);
-      if (entries.some((e) => e.id === id)) setActive(id);
+      const h = decodeURIComponent(window.location.hash.slice(1));
+      const hit = entries.find((e) => e.id === h || careerSlug(e.organization) === h);
+      if (hit) setActive(hit.id);
     };
     fromHash();
     window.addEventListener("hashchange", fromHash);
@@ -90,7 +93,7 @@ export function CareerTimeline({ entries }: { entries: Entry[] }) {
     const target = entries[(i + entries.length) % entries.length];
     if (!target) return;
     setActive(target.id);
-    history.replaceState(null, "", `#${target.id}`);
+    history.replaceState(null, "", `#${careerSlug(target.organization)}`);
     requestAnimationFrame(() => {
       const tab = railRef.current?.querySelector<HTMLButtonElement>(
         `[data-stage="${target.id}"]`,
@@ -125,7 +128,12 @@ export function CareerTimeline({ entries }: { entries: Entry[] }) {
   };
 
   return (
-    <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
+    <div className="relative grid grid-cols-1 gap-10 lg:grid-cols-12">
+      {/* One anchor per stage at the top of the timeline: a link to /career#<stage> scrolls here
+          (below the sticky header) with that stage selected, so its card is in view. */}
+      {entries.flatMap((e) => [careerSlug(e.organization), e.id]).map((a) => (
+        <span key={a} id={a} className="pointer-events-none absolute left-0 top-0 h-px w-px scroll-mt-24 md:scroll-mt-28" aria-hidden />
+      ))}
       <div className="min-w-0 lg:col-span-4">
         <p
           className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-mute lg:hidden"
@@ -146,9 +154,8 @@ export function CareerTimeline({ entries }: { entries: Entry[] }) {
               return (
                 <li
                   key={e.id}
-                  id={e.id}
                   role="presentation"
-                  className="shrink-0 snap-center scroll-mt-28 lg:relative lg:pl-8"
+                  className="shrink-0 snap-center lg:relative lg:pl-8"
                 >
                   <span
                     className={`absolute -left-[9px] top-6 hidden h-4 w-4 rotate-45 border-2 transition-colors lg:block ${on ? "border-volt bg-volt" : "border-line bg-ink"}`}

@@ -1,5 +1,6 @@
 import "server-only";
 import { formatUSD } from "@/lib/pricing";
+import { careerSlug } from "@/lib/slug";
 import type { getActiveLocations, getActivePrograms, getBookingSettings, getPolicies, getProfile, getPublicCareer, getPublicCoaching } from "@/lib/content";
 
 type Programs = Awaited<ReturnType<typeof getActivePrograms>>;
@@ -121,7 +122,7 @@ export function assistantFaqs(d: { booking: FaqItem[]; profile: Profile; career:
       q: `Alon at ${c.organization}`,
       a: `${c.organization} — ${c.level}${c.periodLabel ? `, ${c.periodLabel}` : ""}.${facts.length ? " " + facts.join(". ") + "." : ""}`,
       match: `\\b(${alias})`,
-      links: [{ label: "Playing career", href: `/career#${c.id}` }],
+      links: [{ label: "Playing career", href: `/career#${careerSlug(c.organization)}` }],
     });
   }
   if (coaching.length) {

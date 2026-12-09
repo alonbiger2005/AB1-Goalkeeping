@@ -16,6 +16,7 @@ import {
   getVenmo,
 } from "@/lib/content";
 import { siteUrl } from "@/lib/request";
+import { careerSlug } from "@/lib/slug";
 
 export const revalidate = 300;
 
@@ -232,7 +233,7 @@ export default async function HomePage() {
             return (
               <li key={c.id}>
                 <Reveal delay={i * 0.06} className="h-full">
-                  <Link href={`/career#${c.id}`} className="card lift group flex h-full flex-col p-6">
+                  <Link href={`/career#${careerSlug(c.organization)}`} className="card lift group flex h-full flex-col p-6">
                     <span className="font-display text-sm font-bold uppercase tracking-widest text-mute">{c.periodLabel}</span>
                     <h3 className="display mt-2 text-3xl group-hover:text-volt">{c.organization}</h3>
                     <p className="mt-1 text-sm text-white/60">{c.level}</p>

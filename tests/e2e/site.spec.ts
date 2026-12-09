@@ -210,6 +210,41 @@ test.describe("public pages", () => {
     expect(labels.map((l) => l.trim().toLowerCase())).toEqual(["about", "career", "coaching", "media", "contact", "book a session"]);
   });
 
+  test("career links from About and Home open the right stage, in view", async ({ page }) => {
+    for (const [from, name, slug] of [
+      ["/about", "Tennessee Soccer Club", "tennessee-soccer-club"],
+      ["/about", "Dream FC", "dream-fc"],
+      ["/", "Ravenwood High School", "ravenwood-high-school"],
+    ] as const) {
+      await page.goto(from);
+      const link = page.locator(`main a[href="/career#${slug}"]`).first();
+      await link.scrollIntoViewIfNeeded();
+      await link.click();
+      await expect(page).toHaveURL(new RegExp(`/career#${slug}$`));
+      const title = page.locator("#career-panel h2");
+      await expect(title).toHaveText(name);
+      await expect(page.getByRole("tab", { selected: true })).toContainText(name);
+      await expect(async () => {
+        const top = (await title.boundingBox())!.y;
+        expect(top).toBeGreaterThan(64); // below the sticky header
+        expect(top).toBeLessThan(page.viewportSize()!.height * 0.75);
+      }).toPass();
+    }
+    // A shared link opened directly, and an old id-style link, still select the stage.
+    await page.goto("/career#maryville-college");
+    await expect(page.locator("#career-panel h2")).toHaveText("Maryville College");
+  });
+
+  test("footer links open the new page at the top; Home on Home scrolls up", async ({ page }) => {
+    await page.goto("/");
+    await page.locator('footer a[href="/about"]').first().click();
+    await expect(page).toHaveURL(/\/about$/);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+    await page.goto("/");
+    await page.locator('footer a[href="/"]').first().click();
+    await expect.poll(() => page.evaluate(() => scrollY), { timeout: 5000 }).toBeLessThan(5);
+  });
+
   test("/training now lives on Book a Session", async ({ page }) => {
     await page.goto("/training");
     await expect(page).toHaveURL(/\/book$/);

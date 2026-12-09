@@ -6,6 +6,7 @@ import { VideoEmbed } from "@/components/site/VideoEmbed";
 import { Reveal } from "@/components/ui/Reveal";
 import { PageHero, Section, SectionHeading } from "@/components/ui/Section";
 import { ABOUT_FACTS } from "@/lib/faq";
+import { careerSlug } from "@/lib/slug";
 import { getProfile, getPublicCareer, recentHighlightVideos } from "@/lib/content";
 
 export const revalidate = 300;
@@ -74,7 +75,7 @@ export default async function AboutPage() {
               {career.map((c) => (
                 <li key={c.id} className="relative pb-4 pl-6 last:pb-0">
                   <span className="absolute -left-[9px] top-4 h-4 w-4 rotate-45 border-2 border-volt bg-ink" aria-hidden />
-                  <Link href={`/career#${c.id}`} className="lift group block rounded-xl border border-transparent px-3 py-2.5">
+                  <Link href={`/career#${careerSlug(c.organization)}`} className="lift group block rounded-xl border border-transparent px-3 py-2.5">
                     <span className="block font-display text-sm font-bold uppercase tracking-widest text-mute">
                       {c.periodLabel} · {c.country}
                     </span>

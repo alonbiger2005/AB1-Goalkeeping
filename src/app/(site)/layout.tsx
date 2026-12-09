@@ -1,4 +1,5 @@
 import Script from "next/script";
+import { SamePageTop } from "@/components/site/SamePageTop";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { getActiveLocations, getActivePrograms, getAnnouncement, getBookingSettings, getPolicies, getProfile, getPublicCareer, getPublicCoaching } from "@/lib/content";
@@ -28,6 +29,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <SiteHeader announcement={announcement} />
       <main id="main">{children}</main>
       <SiteFooter profile={profile} />
+      <SamePageTop />
       {/* Site assistant (bottom-right chat): plain JS module in public/assistant; it loads assistant.css itself — see docs/ASSISTANT.md */}
       <script
         id="site-assistant-config"
