@@ -13,7 +13,8 @@ export function CancelBooking({ reference, token }: { reference: string; token: 
     start(async () => {
       const r = await cancelBookingAction(reference, token);
       setState(r);
-      if (r?.ok) router.refresh();
+      // Reload to the cancelled state; the page keeps the confirmation message on screen.
+      if (r?.ok) router.replace(`/booking/${encodeURIComponent(reference)}?t=${encodeURIComponent(token)}&done=cancelled`, { scroll: false });
     });
   return (
     <div className="card p-6">

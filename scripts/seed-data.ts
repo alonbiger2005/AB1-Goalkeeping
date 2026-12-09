@@ -39,6 +39,8 @@ type CareerSeed = {
   achievements: Achievement[];
   stats: StatItem[];
   sources: SourceLink[];
+  /** Club crest, shown at the top right of the stage (files in public/media/logos). */
+  logoUrl?: string;
   verification: "verified" | "founder_provided" | "pending";
   published: boolean;
   sortOrder: number;
@@ -66,6 +68,7 @@ export const CAREER: CareerSeed[] = [
   },
   {
     organization: "Tennessee Soccer Club",
+    logoUrl: "/media/logos/tennessee-soccer-club.webp",
     team: "TSC Williamson 2005/2006 Boys Showcase",
     periodLabel: "Club · through 2023",
     endYear: 2023,
@@ -93,6 +96,7 @@ export const CAREER: CareerSeed[] = [
   },
   {
     organization: "Ravenwood High School",
+    logoUrl: "/media/logos/ravenwood-high-school.webp",
     team: "Ravenwood Raptors — Brentwood, TN",
     periodLabel: "Varsity · Class of 2024",
     endYear: 2024,
@@ -137,6 +141,7 @@ export const CAREER: CareerSeed[] = [
   },
   {
     organization: "Maryville College",
+    logoUrl: "/media/logos/maryville-college.webp",
     team: "Maryville Scots Men's Soccer",
     periodLabel: "2024 – present",
     startYear: 2024,
@@ -171,6 +176,7 @@ export const CAREER: CareerSeed[] = [
   },
   {
     organization: "Dream FC",
+    logoUrl: "/media/logos/dream-fc.webp",
     team: "Dream FC — Nashville",
     periodLabel: "2025",
     startYear: 2025,

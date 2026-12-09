@@ -23,8 +23,8 @@ const STATUS: Record<string, { label: string; text: string }> = {
   cancelled: { label: "Cancelled", text: "This session has been cancelled. No payment is due." },
 };
 
-export default async function BookingStatusPage({ params, searchParams }: { params: Promise<{ reference: string }>; searchParams: Promise<{ t?: string }> }) {
-  const [{ reference }, { t }] = await Promise.all([params, searchParams]);
+export default async function BookingStatusPage({ params, searchParams }: { params: Promise<{ reference: string }>; searchParams: Promise<{ t?: string; done?: string }> }) {
+  const [{ reference }, { t, done }] = await Promise.all([params, searchParams]);
   if (!t) notFound();
   const b = await findBookingForParent(reference, t);
   if (!b) notFound();
@@ -59,6 +59,12 @@ export default async function BookingStatusPage({ params, searchParams }: { para
               {b.proposalMessage && <p className="mt-3 italic text-white/80">“{b.proposalMessage}”</p>}
               <ProposalResponse reference={b.reference} token={t} />
             </div>
+          )}
+          {/* Shown after the parent's own cancel (the page reloads to the cancelled state). */}
+          {b.status === "cancelled" && done === "cancelled" && (
+            <p role="status" className="card bg-volt/10 p-5 text-sm">
+              Your booking is cancelled and the spot is open again. A confirmation email is on its way.
+            </p>
           )}
           {cancellable && <CancelBooking reference={b.reference} token={t} />}
           {["pending", "proposed", "confirmed", "completed"].includes(b.status) && <PaymentNotice venmoUsername={venmo.username || undefined} />}

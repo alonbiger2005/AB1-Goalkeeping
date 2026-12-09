@@ -225,16 +225,8 @@ export function CareerTimeline({ entries }: { entries: Entry[] }) {
             >
               <header className="relative border-b border-line bg-ink/40 p-7 md:p-9">
                 <div className="stripe absolute inset-0" aria-hidden />
-                <div className="relative flex items-start gap-5">
-                  {entry.logoUrl && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={entry.logoUrl}
-                      alt={`${entry.organization} logo`}
-                      className="h-16 w-16 rounded-lg bg-white object-contain p-1"
-                    />
-                  )}
-                  <div>
+                <div className="relative flex items-start justify-between gap-5">
+                  <div className="min-w-0">
                     <p className="eyebrow">
                       Stage {idx + 1} of {entries.length} · {entry.periodLabel}
                     </p>
@@ -257,6 +249,14 @@ export function CareerTimeline({ entries }: { entries: Entry[] }) {
                         ))}
                     </div>
                   </div>
+                  {entry.logoUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={entry.logoUrl}
+                      alt={`${entry.organization} logo`}
+                      className="h-16 w-16 shrink-0 object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)] sm:h-20 sm:w-20 md:h-24 md:w-24"
+                    />
+                  )}
                 </div>
               </header>
               <div className="space-y-9 p-7 md:p-9">
