@@ -38,9 +38,9 @@ export function ProgramCards({ programs, durationMinutes, detailed = false }: { 
               <div className="mt-6 flex items-end gap-2">
                 <span className="display text-7xl text-volt">{formatUSD(p.pricePerPlayerCents)}</span>
                 <span className="pb-2 text-sm text-white/60">
-                  {p.maxPlayers > 1 ? "per goalkeeper" : "per session"}
+                  per goalkeeper
                   <br />
-                  {p.maxPlayers > 1 ? "per session" : ""}
+                  per session
                 </span>
               </div>
               {durationMinutes ? <p className="mt-1 text-sm text-white/50">{durationMinutes}-minute session</p> : null}

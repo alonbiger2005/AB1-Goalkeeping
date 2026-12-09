@@ -209,6 +209,25 @@ export const availabilityRules = pgTable(
   (t) => [index("availability_rules_location_idx").on(t.locationId)],
 );
 
+/**
+ * Where the coach is, by date: a location's weekly hours apply only inside its
+ * seasons (e.g. Knoxville during the UT school year, Brentwood during breaks).
+ * A location with no seasons uses its weekly hours on every date.
+ */
+export const locationSeasons = pgTable(
+  "location_seasons",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    locationId: uuid("location_id")
+      .notNull()
+      .references(() => locations.id, { onDelete: "cascade" }),
+    startDate: date("start_date").notNull(), // inclusive, local
+    endDate: date("end_date").notNull(), // inclusive, local
+    label: text("label").notNull().default(""),
+  },
+  (t) => [index("location_seasons_location_idx").on(t.locationId)],
+);
+
 /** Date-specific changes: block a day/time, or open extra time. */
 export const availabilityOverrides = pgTable(
   "availability_overrides",
@@ -400,6 +419,7 @@ export type TrainingProgram = typeof trainingPrograms.$inferSelect;
 export type Location = typeof locations.$inferSelect;
 export type AvailabilityRule = typeof availabilityRules.$inferSelect;
 export type AvailabilityOverride = typeof availabilityOverrides.$inferSelect;
+export type LocationSeason = typeof locationSeasons.$inferSelect;
 export type CalendarConnection = typeof calendarConnections.$inferSelect;
 export type CareerEntry = typeof careerEntries.$inferSelect;
 export type CoachingEntry = typeof coachingEntries.$inferSelect;

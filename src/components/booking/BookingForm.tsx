@@ -6,7 +6,8 @@ import { submitBooking, type FormState } from "@/app/actions/public";
 import { formatUSD, playerRange } from "@/lib/pricing";
 
 type Program = { id: string; slug: string; name: string; tagline: string | null; pricePerPlayerCents: number; minPlayers: number; maxPlayers: number };
-type Location = { id: string; name: string; area: string; timezone: string; notes: string | null };
+type Season = { startDate: string; endDate: string; label: string };
+type Location = { id: string; name: string; area: string; timezone: string; notes: string | null; seasons?: Season[] };
 type Slot = { start: string; end: string; localDate: string; localTime: string; timezone: string; capacity: number; seatsLeft: number };
 type Avail =
   | { state: "ok"; slots: Slot[]; timezone: string; calendarMode: string }
@@ -16,7 +17,9 @@ const AGE_GROUPS = ["U8 or younger", "U9–U10", "U11–U12", "U13–U14", "U15�
 const LEVELS = ["New to goalkeeping", "Recreational", "Competitive club", "High school varsity", "Academy / ECNL / elite", "College / Adult"];
 const ZONE_LABEL: Record<string, string> = { "America/Chicago": "Central Time", "America/New_York": "Eastern Time" };
 const STEPS = ["Session", "Area", "Date & time", "Goalkeeper", "Parent", "Review"];
-const WINDOW_DAYS = 21;
+const WINDOW_DAYS = 31;
+const fmtRange = (x: Season) =>
+  `${DateTime.fromISO(x.startDate).toFormat("LLL d")} – ${DateTime.fromISO(x.endDate).toFormat(x.startDate.slice(0, 4) === x.endDate.slice(0, 4) ? "LLL d" : "LLL d, yyyy")}`;
 
 const short = (p: Program) => p.name.replace(" Training", "");
 
@@ -40,7 +43,8 @@ export function BookingForm({
   const [step, setStep] = useState(0);
   const [programId, setProgramId] = useState(programs.find((p) => p.slug === initialProgram)?.id ?? programs[0]?.id);
   const program = programs.find((p) => p.id === programId)!;
-  const [players, setPlayers] = useState(1);
+  // One booking = one goalkeeper: each family books and pays for their own.
+  const players = 1;
   const [locationId, setLocationId] = useState(locations.length === 1 ? locations[0]?.id : undefined);
   const location = locations.find((l) => l.id === locationId);
   const [avail, setAvail] = useState<Avail | null>(null);
@@ -62,22 +66,28 @@ export function BookingForm({
   };
 
   const chooseProgram = (id: string) => {
-    const p = programs.find((x) => x.id === id);
     setProgramId(id);
     setSlot(null);
-    if (p) setPlayers((n) => Math.min(n, p.maxPlayers));
   };
 
-  // Live availability depends on the area AND the program (group sessions can be shared).
-  const requestKey = `${location?.id}:${program?.id}:${reloadKey}`;
+  // The window of dates shown: starts today, or when Alon is next in this area.
+  const today = location ? DateTime.now().setZone(location.timezone).toISODate()! : "";
+  const firstSeasonDay = (l: Location | undefined) => {
+    const next = (l?.seasons ?? []).find((x) => x.endDate >= today);
+    return next && next.startDate > today ? next.startDate : today;
+  };
+  const [windowFrom, setWindowFrom] = useState<string | null>(null);
+  const from = windowFrom ?? firstSeasonDay(location);
+
+  // Live availability depends on the area, the dates AND the program (group sessions can be shared).
+  const requestKey = `${location?.id}:${program?.id}:${from}:${reloadKey}`;
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const loading = Boolean(location) && loadedKey !== requestKey;
 
   useEffect(() => {
     if (!location || !program) return;
     let cancelled = false;
-    const key = `${location.id}:${program.id}:${reloadKey}`;
-    const from = DateTime.now().setZone(location.timezone).toISODate();
+    const key = `${location.id}:${program.id}:${from}:${reloadKey}`;
     fetch(`/api/availability?locationId=${location.id}&programId=${program.id}&from=${from}&days=${WINDOW_DAYS}`, { cache: "no-store" })
       .then(async (r) => {
         const data = await r.json();
@@ -94,22 +104,20 @@ export function BookingForm({
     return () => {
       cancelled = true;
     };
-  }, [location, program, reloadKey]);
+  }, [location, program, from, reloadKey]);
 
   // Only times with enough spots for the goalkeepers being booked.
   const openSlots = (avail?.slots ?? []).filter((s) => s.seatsLeft >= players);
-  const startDay = location ? DateTime.now().setZone(location.timezone).startOf("day") : null;
-  const days = startDay
-    ? Array.from({ length: WINDOW_DAYS }, (_, i) => {
-        const d = startDay.plus({ days: i });
-        const iso = d.toISODate()!;
-        return { iso, d, count: openSlots.filter((s) => s.localDate === iso).length };
-      })
+  const windowEnd = from ? DateTime.fromISO(from).plus({ days: WINDOW_DAYS - 1 }).toISODate()! : "";
+  const countOn = (iso: string) => openSlots.filter((s) => s.localDate === iso).length;
+  const months = from
+    ? [...new Set([from, windowEnd].map((d) => d.slice(0, 7)))].map((ym) => DateTime.fromISO(`${ym}-01`))
     : [];
+  const seasonsInWindow = (location?.seasons ?? []).filter((x) => x.endDate >= from && x.startDate <= windowEnd);
   const activeDate = date && openSlots.some((s) => s.localDate === date) ? date : (openSlots[0]?.localDate ?? null);
   const daySlots = openSlots.filter((s) => s.localDate === activeDate);
   const zone = location ? (ZONE_LABEL[location.timezone] ?? location.timezone) : "";
-  const total = program ? program.pricePerPlayerCents * players : 0;
+  const total = program ? program.pricePerPlayerCents : 0;
   const isGroup = program ? program.maxPlayers > 1 : false;
 
   const errors = useMemo(() => {
@@ -227,37 +235,15 @@ export function BookingForm({
                   <span className="display mt-1 block text-2xl">{p.name}</span>
                   <span className="mt-3 block font-display text-3xl font-extrabold italic text-volt">
                     {formatUSD(p.pricePerPlayerCents)}
-                    <span className="ml-1 font-sans text-xs font-normal not-italic text-white/60">{p.maxPlayers > 1 ? "/ goalkeeper" : "/ session"}</span>
+                    <span className="ml-1 font-sans text-xs font-normal not-italic text-white/60">/ goalkeeper</span>
                   </span>
                 </label>
               ))}
             </div>
             {isGroup && (
-              <div className="mt-8">
-                <p className="field-label" id="players-label">
-                  How many goalkeepers are you booking?
-                </p>
-                <div className="flex gap-2" role="radiogroup" aria-labelledby="players-label">
-                  {Array.from({ length: program.maxPlayers }, (_, i) => i + 1).map((n) => (
-                    <button
-                      key={n}
-                      type="button"
-                      role="radio"
-                      aria-checked={players === n}
-                      onClick={() => {
-                        setPlayers(n);
-                        setSlot(null);
-                      }}
-                      className={`h-14 w-14 rounded-lg border font-display text-2xl font-bold ${players === n ? "border-volt bg-volt text-ink" : "border-line hover:border-white"}`}
-                    >
-                      {n}
-                    </button>
-                  ))}
-                </div>
-                <p className="mt-3 text-sm text-white/65">
-                  {short(program)} sessions hold up to {program.maxPlayers} goalkeepers. Other goalkeepers can book the remaining spots in the same session.
-                </p>
-              </div>
+              <p className="mt-6 text-sm text-white/65">
+                {short(program)} sessions hold up to {program.maxPlayers} goalkeepers. You book and pay for your own goalkeeper — other families can book the other spots in the same session.
+              </p>
             )}
             <div className="mt-10 flex justify-end">{nextBtn("Continue", Boolean(program), () => go(1))}</div>
           </fieldset>
@@ -278,12 +264,22 @@ export function BookingForm({
                       setLocationId(l.id);
                       setSlot(null);
                       setDate(null);
+                      setWindowFrom(null);
                     }}
                   />
                   <span className="display block text-3xl">{l.name}</span>
                   <span className="text-sm text-white/60">
                     {l.area} · {ZONE_LABEL[l.timezone] ?? l.timezone}
                   </span>
+                  {(l.seasons ?? []).length > 0 && (
+                    <span className="mt-3 block space-y-0.5 text-sm">
+                      {(l.seasons ?? []).slice(0, 2).map((x) => (
+                        <span key={x.startDate} className="block">
+                          <span className="font-semibold text-white">{fmtRange(x)}</span> <span className="text-mute">{x.label}</span>
+                        </span>
+                      ))}
+                    </span>
+                  )}
                   {l.notes && <span className="mt-2 block text-sm text-mute">{l.notes}</span>}
                 </label>
               ))}
@@ -311,32 +307,78 @@ export function BookingForm({
               {!loading && avail && avail.state !== "ok" && <p className="rounded-lg border border-warn/50 bg-warn/10 p-4">{avail.message}</p>}
               {!loading && avail?.state === "ok" && (
                 <>
-                  <p className="field-label">Date</p>
-                  <div className="-mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-2">
-                    {days.map(({ iso, d, count }) => (
-                      <button
-                        key={iso}
-                        type="button"
-                        disabled={count === 0}
-                        aria-pressed={activeDate === iso}
-                        aria-label={`${d.toFormat("cccc, LLLL d")}${count ? `, ${count} times available` : ", no availability"}`}
-                        onClick={() => {
-                          setDate(iso);
-                          setSlot(null);
-                        }}
-                        className={`flex w-[4.5rem] shrink-0 snap-start flex-col items-center rounded-xl border py-3 transition-colors disabled:cursor-not-allowed disabled:opacity-30 ${
-                          activeDate === iso ? "border-volt bg-volt text-ink" : "border-line hover:border-white"
-                        }`}
-                      >
-                        <span className="text-xs font-semibold uppercase">{d.toFormat("ccc")}</span>
-                        <span className="font-display text-3xl font-extrabold">{d.toFormat("d")}</span>
-                        <span className="text-[11px] uppercase">{d.toFormat("LLL")}</span>
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="field-label !mb-0">Date</p>
+                    <div className="flex gap-2">
+                      <button type="button" className="btn btn-outline !px-3 !py-1.5 text-xs" disabled={from <= today} onClick={() => setWindowFrom(DateTime.fromISO(from).minus({ days: WINDOW_DAYS }).toISODate()! < today ? today : DateTime.fromISO(from).minus({ days: WINDOW_DAYS }).toISODate()!)}>
+                        ← Earlier
                       </button>
-                    ))}
+                      <button type="button" className="btn btn-outline !px-3 !py-1.5 text-xs" onClick={() => setWindowFrom(DateTime.fromISO(windowEnd).plus({ days: 1 }).toISODate()!)}>
+                        Later dates →
+                      </button>
+                    </div>
+                  </div>
+                  {seasonsInWindow.length > 0 && (
+                    <p className="mt-2 text-sm text-white/70">
+                      Alon is in {location.name}: {seasonsInWindow.map((x) => `${fmtRange(x)}${x.label ? ` (${x.label.toLowerCase()})` : ""}`).join(", ")}.
+                    </p>
+                  )}
+                  <div className="mt-4 grid gap-6 sm:grid-cols-2" role="radiogroup" aria-label="Date">
+                    {months.map((m) => {
+                      const lead = m.weekday - 1;
+                      const cells = Array.from({ length: lead + m.daysInMonth! }, (_, i) => (i < lead ? null : m.plus({ days: i - lead })));
+                      return (
+                        <div key={m.toISODate()}>
+                          <p className="mb-2 font-display text-lg font-bold uppercase tracking-wide">{m.toFormat("LLLL yyyy")}</p>
+                          <div className="grid grid-cols-7 gap-1 text-center text-[11px] uppercase text-mute" aria-hidden>
+                            {["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map((d) => (
+                              <span key={d}>{d}</span>
+                            ))}
+                          </div>
+                          <div className="mt-1 grid grid-cols-7 gap-1">
+                            {cells.map((d, i) => {
+                              if (!d) return <span key={i} />;
+                              const iso = d.toISODate()!;
+                              const inWindow = iso >= from && iso <= windowEnd;
+                              const count = inWindow ? countOn(iso) : 0;
+                              const selected = activeDate === iso;
+                              return (
+                                <label
+                                  key={iso}
+                                  className={`flex h-11 flex-col items-center justify-center rounded-md border text-sm font-semibold transition-colors ${
+                                    count === 0
+                                      ? "cursor-not-allowed border-transparent text-white/25"
+                                      : selected
+                                        ? "cursor-pointer border-volt bg-volt text-ink"
+                                        : "cursor-pointer border-volt/50 text-white hover:border-volt has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-volt"
+                                  }`}
+                                >
+                                  <input
+                                    type="radio"
+                                    name="date"
+                                    value={iso}
+                                    className="sr-only"
+                                    disabled={count === 0}
+                                    checked={selected}
+                                    aria-label={`${d.toFormat("cccc, LLLL d")}${count ? `, ${count} time${count > 1 ? "s" : ""} available` : ", no availability"}`}
+                                    onChange={() => {
+                                      setDate(iso);
+                                      setSlot(null);
+                                    }}
+                                  />
+                                  {d.day}
+                                  {count > 0 && <span className={`mt-0.5 h-1 w-1 rounded-full ${selected ? "bg-ink" : "bg-volt"}`} aria-hidden />}
+                                </label>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                   {openSlots.length === 0 ? (
                     <p className="mt-4 rounded-lg border border-line p-4 text-white/75">
-                      No open times in the next three weeks for {players > 1 ? `${players} goalkeepers in ` : ""}this area. Please try the other area or{" "}
+                      No open times on these dates in this area. Try “Later dates”, the other area, or{" "}
                       <Link href="/contact" className="text-volt underline">
                         contact Alon
                       </Link>
@@ -348,22 +390,20 @@ export function BookingForm({
                         <p className="field-label">
                           Available times — {DateTime.fromISO(activeDate).toFormat("cccc, LLLL d")} ({zone})
                         </p>
-                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-label="Time">
                           {daySlots.map((s) => (
-                            <button
+                            <label
                               key={s.start}
-                              type="button"
-                              aria-pressed={slot?.start === s.start}
-                              onClick={() => setSlot(s)}
-                              className={`rounded-lg border px-2 py-3 font-semibold transition-colors ${slot?.start === s.start ? "border-volt bg-volt text-ink" : "border-line hover:border-white"}`}
+                              className={`cursor-pointer rounded-lg border px-2 py-3 text-center font-semibold transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-volt ${slot?.start === s.start ? "border-volt bg-volt text-ink" : "border-line hover:border-white"}`}
                             >
+                              <input type="radio" name="time" value={s.start} className="sr-only" checked={slot?.start === s.start} onChange={() => setSlot(s)} />
                               {s.localTime}
                               {s.capacity > 1 && (
                                 <span className={`block text-xs font-normal ${slot?.start === s.start ? "text-ink/70" : "text-white/60"}`}>
                                   {s.seatsLeft} of {s.capacity} spots left
                                 </span>
                               )}
-                            </button>
+                            </label>
                           ))}
                         </div>
                         <p className="mt-3 text-sm text-mute">
@@ -386,13 +426,13 @@ export function BookingForm({
           <div>
             <h2 className="display mb-6 text-4xl">About the goalkeeper</h2>
             <div className="grid gap-5 sm:grid-cols-2">
-              <TextField id="athleteName" label="Goalkeeper's name" autoComplete="off" value={details.athleteName} onChange={(v) => setDetails({ ...details, athleteName: v })} error={showErrors ? errors.athleteName : undefined} hint={players > 1 ? "Main goalkeeper — list the others in the notes" : undefined} />
+              <TextField id="athleteName" label="Goalkeeper's name" autoComplete="off" value={details.athleteName} onChange={(v) => setDetails({ ...details, athleteName: v })} error={showErrors ? errors.athleteName : undefined} />
               <SelectField id="ageGroup" label="Age group" options={AGE_GROUPS} value={details.ageGroup} onChange={(v) => setDetails({ ...details, ageGroup: v })} error={showErrors ? errors.ageGroup : undefined} />
               <SelectField id="experienceLevel" label="Experience level" options={LEVELS} value={details.experienceLevel} onChange={(v) => setDetails({ ...details, experienceLevel: v })} error={showErrors ? errors.experienceLevel : undefined} />
             </div>
             <div className="mt-5">
               <label htmlFor="goals" className="field-label">
-                {players > 1 ? "Other goalkeepers & training goals (optional)" : "Training goals (optional)"}
+                Training goals (optional)
               </label>
               <textarea id="goals" rows={4} className="field" maxLength={1000} value={details.goals} onChange={(e) => setDetails({ ...details, goals: e.target.value })} placeholder="e.g. improve diving technique, distribution, confidence on crosses…" />
             </div>
@@ -429,13 +469,13 @@ export function BookingForm({
             <h2 className="display mb-6 text-4xl">Review & book</h2>
             <dl className="card divide-y divide-line">
               {[
-                ["Session", `${program.name} · ${players} goalkeeper${players > 1 ? "s" : ""}`],
+                ["Session", `${program.name} · 1 goalkeeper`],
                 ["When", `${DateTime.fromISO(slot.start).setZone(slot.timezone).toFormat("cccc, LLLL d, yyyy 'at' h:mm a")} (${zone})`],
                 ["Where", `${location.name} — exact field confirmed by Alon`],
                 ["Goalkeeper", `${details.athleteName} · ${details.ageGroup} · ${details.experienceLevel}`],
                 ["Parent / guardian", `${details.guardianName} · ${details.guardianEmail} · ${details.guardianPhone}`],
                 ...(details.goals ? [["Notes", details.goals]] : []),
-                ["Price", `${formatUSD(total)} — paid after the session via Venmo / Zelle`],
+                ["Price", `${formatUSD(total)} for your goalkeeper — paid after the session via Venmo / Zelle`],
               ].map(([k, v]) => (
                 <div key={k} className="grid gap-1 px-5 py-4 sm:grid-cols-3">
                   <dt className="text-sm text-mute">{k}</dt>
@@ -494,16 +534,12 @@ export function BookingForm({
           <p className="eyebrow">Your session</p>
           <p className="display mt-2 text-3xl">{program?.name}</p>
           <dl className="mt-5 space-y-3 text-sm">
-            <div className="flex justify-between">
-              <dt className="text-mute">Goalkeepers</dt>
-              <dd className="font-semibold">{players}</dd>
-            </div>
-            <div className="flex justify-between">
-              <dt className="text-mute">Rate</dt>
-              <dd className="font-semibold">
-                {formatUSD(program?.pricePerPlayerCents ?? 0)} {isGroup ? "per goalkeeper" : ""}
-              </dd>
-            </div>
+            {isGroup && (
+              <div className="flex justify-between">
+                <dt className="text-mute">Session size</dt>
+                <dd className="font-semibold">Up to {program.maxPlayers} goalkeepers</dd>
+              </div>
+            )}
             <div className="flex justify-between">
               <dt className="text-mute">Length</dt>
               <dd className="font-semibold">{durationMinutes} min</dd>
@@ -524,13 +560,13 @@ export function BookingForm({
             )}
           </dl>
           <div className="mt-6 flex items-end justify-between border-t border-line pt-5">
-            <span className="text-sm text-mute">Session total</span>
+            <span className="text-sm text-mute">Your price (per goalkeeper)</span>
             <span className="display text-5xl text-volt" data-testid="price-total">
               {formatUSD(total)}
             </span>
           </div>
           <p className="mt-5 rounded-lg bg-volt/10 p-3 text-sm text-white/85">
-            Payment is collected after your training session via Venmo{venmoUsername ? ` (@${venmoUsername})` : ""} / Zelle. Nothing is charged now.
+            You pay only for your own goalkeeper, after the training session via Venmo{venmoUsername ? ` (@${venmoUsername})` : ""} / Zelle. Nothing is charged now.
           </p>
         </div>
       </aside>

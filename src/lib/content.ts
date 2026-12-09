@@ -1,5 +1,6 @@
 import "server-only";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, gte, inArray } from "drizzle-orm";
+import { DateTime } from "luxon";
 import { db, schema } from "@/db";
 import type { Achievement, CareerEntry, StatItem } from "@/db/schema";
 import { getSetting } from "@/lib/settings";
@@ -63,6 +64,16 @@ export async function getActivePrograms() {
 
 export async function getActiveLocations() {
   return db().select().from(schema.locations).where(eq(schema.locations.active, true)).orderBy(asc(schema.locations.sortOrder));
+}
+
+/** Upcoming "where Alon is" date ranges, per location, soonest first. */
+export async function getUpcomingSeasons() {
+  const today = DateTime.now().setZone("America/Chicago").toISODate()!;
+  return db()
+    .select({ locationId: schema.locationSeasons.locationId, startDate: schema.locationSeasons.startDate, endDate: schema.locationSeasons.endDate, label: schema.locationSeasons.label })
+    .from(schema.locationSeasons)
+    .where(gte(schema.locationSeasons.endDate, today))
+    .orderBy(asc(schema.locationSeasons.startDate));
 }
 
 export const getProfile = () => getSetting("profile");

@@ -215,10 +215,17 @@ test.describe("public pages", () => {
     await expect(page).toHaveURL(/\/book$/);
   });
 
-  test("book page shows programs, exact prices and the Venmo / Zelle pay-after-training notice", async ({ page }) => {
+  test("book page shows per-goalkeeper prices, where Alon trains when, and the pay-after-training notice", async ({ page }) => {
     await page.goto("/book");
     await expect(page.getByText("Payment is collected after your training session via Venmo / Zelle.").first()).toBeVisible();
-    for (const t of ["$70", "$55", "$50", "$110", "$165", "$200", "$250"]) await expect(page.getByText(t, { exact: true }).first()).toBeVisible();
+    for (const t of ["$70", "$55", "$50"]) await expect(page.getByText(t, { exact: true }).first()).toBeVisible();
+    // No multi-goalkeeper totals: each family pays for their own goalkeeper.
+    for (const t of ["$110", "$165", "$200", "$250"]) await expect(page.getByText(t, { exact: true })).toHaveCount(0);
+    await expect(page.getByText("What you'll pay")).toHaveCount(0);
+    await expect(page.getByText("per goalkeeper").first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Knoxville", exact: true })).toBeVisible();
+    await expect(page.getByText("During the school year").first()).toBeVisible();
+    await expect(page.getByText("Winter break, spring break & summer").first()).toBeVisible();
     await expect(page.getByText(/stripe|credit card number/i)).toHaveCount(0);
   });
 
@@ -265,11 +272,43 @@ test.describe.serial("coach + parent journey", () => {
     await page.getByRole("button", { name: "Save rules" }).click();
     await expect(page.getByText("Booking settings saved.")).toBeVisible();
 
-    // Weekly hours for Brentwood: add 4–7 PM on every day
-    const panel = page.locator("section", { has: page.getByRole("heading", { name: "Brentwood / Nashville" }) }).first();
-    for (const _ of [1, 2, 3, 4, 5, 6, 7].keys()) await panel.getByRole("button", { name: "+ Add hours" }).nth(_).click();
+    // Weekly hours for Brentwood: drag on the week calendar from Mon 4 PM to Sun 6:30 PM (4–7 PM every day).
+    const panel = page.locator("section", { has: page.getByRole("heading", { name: "Brentwood / Nashville", exact: true }) }).first();
+    const from = panel.locator('[data-d="0"][data-c="32"]');
+    const to = panel.locator('[data-d="6"][data-c="37"]');
+    await panel.getByTestId("week-grid").evaluate((el) => (el.scrollTop = 30 * 18)); // 3 PM at the top
+    await to.scrollIntoViewIfNeeded();
+    await from.scrollIntoViewIfNeeded();
+    const a = (await from.boundingBox())!;
+    const b = (await to.boundingBox())!;
+    await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 8 });
+    await page.mouse.up();
+    await expect(panel.getByRole("list", { name: "Weekly hours" }).getByRole("listitem")).toHaveCount(7);
+    await expect(panel.getByText("Mon 4 PM–7 PM")).toBeVisible();
     await panel.getByRole("button", { name: "Save weekly hours" }).click();
     await expect(panel.getByText("Weekly hours saved.")).toBeVisible();
+    await page.reload();
+    await expect(page.locator("section", { has: page.getByRole("heading", { name: "Brentwood / Nashville", exact: true }) }).first().getByText("Sun 4 PM–7 PM")).toBeVisible();
+
+    // Days off: drag across three days in the month calendar (they turn red), then save.
+    const { DateTime } = await import("luxon");
+    const today = DateTime.now().setZone("America/Chicago");
+    const offDays = [5, 6, 7].map((n) => today.plus({ days: n }).toISODate()!);
+    const daysOff = page.locator("section", { has: page.getByRole("heading", { name: "Days off" }) }).first();
+    await daysOff.locator(`[data-date="${offDays[2]}"]`).scrollIntoViewIfNeeded();
+    const d1 = (await daysOff.locator(`[data-date="${offDays[0]}"]`).boundingBox())!;
+    const d3 = (await daysOff.locator(`[data-date="${offDays[2]}"]`).boundingBox())!;
+    await page.mouse.move(d1.x + 5, d1.y + 5);
+    await page.mouse.down();
+    await page.mouse.move(d3.x + 5, d3.y + 5, { steps: 6 });
+    await page.mouse.up();
+    for (const d of offDays) await expect(daysOff.locator(`[data-date="${d}"]`)).toHaveAttribute("aria-pressed", "true");
+    await daysOff.getByRole("button", { name: "Save days off" }).click();
+    await expect(daysOff.getByText("Days off saved (3 added, 0 removed).")).toBeVisible();
+    // Where Alon is: the school-calendar dates are listed.
+    await expect(page.getByText("Where you are")).toBeVisible();
 
     // Google Calendar OAuth through the real routes (mock consent screen redirects back)
     await page.goto("/admin/calendar");
@@ -284,24 +323,26 @@ test.describe.serial("coach + parent journey", () => {
 
   let bookedTime = "";
 
-  test("parent books 2 spots in a small group: questionnaire → instantly confirmed", async ({ page }) => {
+  test("parent books a small-group spot for their goalkeeper: questionnaire → instantly confirmed", async ({ page }) => {
     // From the programs page, "Book Small-Group" opens the questionnaire.
     await page.goto("/book");
     await page.getByRole("link", { name: "Book Small-Group" }).click();
     await expect(page).toHaveURL(/\/book\?program=small-group/);
     await expect(page.getByTestId("price-total")).toHaveText("$55");
-    await page.getByRole("radio", { name: "3", exact: true }).click();
-    await expect(page.getByTestId("price-total")).toHaveText("$165");
-    await page.getByRole("radio", { name: "2", exact: true }).click();
-    await expect(page.getByTestId("price-total")).toHaveText("$110");
+    await expect(page.getByText("You book and pay for your own goalkeeper")).toBeVisible();
     await page.getByRole("button", { name: "Continue" }).click();
 
     await page.locator("label", { hasText: "Brentwood / Nashville" }).click();
     await page.getByRole("button", { name: "Continue" }).click();
 
-    // An existing private event on the coach's calendar must hide that time.
+    // Month calendar: the days off are not bookable.
     await expect(page.getByText(/Available times/)).toBeVisible({ timeout: 15_000 });
-    const firstTime = page.locator("button[aria-pressed]").filter({ hasText: /\d:\d\d (AM|PM)/ }).first();
+    const { DateTime } = await import("luxon");
+    const off = DateTime.now().setZone("America/Chicago").plus({ days: 6 }).toISODate()!;
+    await expect(page.locator(`input[name="date"][value="${off}"]`)).toBeDisabled();
+
+    // An existing private event on the coach's calendar must hide that time.
+    const firstTime = page.locator('label:has(input[name="time"])').first();
     await expect(firstTime).toContainText("3 of 3 spots left");
     bookedTime = (await firstTime.innerText()).match(/\d+:\d\d (AM|PM)/)![0];
     await firstTime.click();
@@ -331,7 +372,7 @@ test.describe.serial("coach + parent journey", () => {
     expect(ev).toBeTruthy();
     expect(ev.calendarId).toBe("training@group.calendar.google.com");
     expect(ev.start.timeZone).toBe("America/Chicago");
-    expect(ev.description).toContain("Session price: $110");
+    expect(ev.description).toContain("Session price: $55");
     const coach = state.emails.find((e: { subject: string }) => e.subject.startsWith("New booking: Taylor Guardian — Small-Group Training"));
     expect(coach.to).toEqual(["coach@example.com"]);
     expect(coach.text).toMatch(/^Alon, Taylor Guardian booked Small-Group Training for /);
@@ -340,16 +381,15 @@ test.describe.serial("coach + parent journey", () => {
     expect(parent.text).toContain("Add to Google Calendar: https://calendar.google.com/");
   });
 
-  test("the last small-group spot stays open; individual and group can't take that time", async ({ page }) => {
+  test("the other small-group spots stay open; individual and group can't take that time", async ({ page }) => {
     await page.goto("/book?program=small-group");
     await page.getByRole("button", { name: "Continue" }).click();
     await page.locator("label", { hasText: "Brentwood / Nashville" }).click();
     await page.getByRole("button", { name: "Continue" }).click();
     await expect(page.getByText(/Available times/)).toBeVisible({ timeout: 15_000 });
-    const shared = page.locator("button[aria-pressed]").filter({ hasText: "1 of 3 spots left" }).first();
+    const shared = page.locator('label:has(input[name="time"])').filter({ hasText: "2 of 3 spots left" }).first();
     await expect(shared).toContainText(bookedTime);
-    // Date buttons carry an aria-label such as "Tuesday, December 15, 3 times available".
-    const sharedDate = (await page.locator('button[aria-pressed="true"][aria-label]').first().getAttribute("aria-label"))!.split(",").slice(0, 2).join(",");
+    const sharedDate = (await page.locator('input[name="date"]:checked').getAttribute("value"))!;
 
     for (const program of ["individual", "group"]) {
       await page.goto(`/book?program=${program}`);
@@ -357,9 +397,9 @@ test.describe.serial("coach + parent journey", () => {
       await page.locator("label", { hasText: "Brentwood / Nashville" }).click();
       await page.getByRole("button", { name: "Continue" }).click();
       await expect(page.getByText(/Available times/)).toBeVisible({ timeout: 15_000 });
-      const day = page.getByRole("button", { name: new RegExp(`^${sharedDate},`) });
-      if (await day.isEnabled()) await day.click();
-      await expect(page.locator("button[aria-pressed]").filter({ hasText: new RegExp(`^${bookedTime}`) })).toHaveCount(0);
+      const day = page.locator(`input[name="date"][value="${sharedDate}"]`);
+      if (await day.isEnabled()) await page.locator(`label:has(input[name="date"][value="${sharedDate}"])`).click();
+      await expect(page.locator('label:has(input[name="time"])').filter({ hasText: new RegExp(`^${bookedTime}`) })).toHaveCount(0);
     }
   });
 

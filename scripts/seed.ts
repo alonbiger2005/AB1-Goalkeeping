@@ -9,6 +9,7 @@ import { sql } from "drizzle-orm";
 import { Pool } from "pg";
 import * as schema from "../src/db/schema";
 import { DEFAULT_PROGRAMS } from "../src/lib/pricing";
+import { placeForLocationName, SCHOOL_SEASONS } from "../src/lib/scheduling/school-calendar";
 import { BIO, CAREER, COACHING, LOCATIONS, MEDIA } from "./seed-data";
 import { syncCareerMedia } from "./sync-career-media";
 
@@ -33,6 +34,15 @@ export async function seed(databaseUrl = process.env.DATABASE_URL!) {
   if (await empty("locations")) {
     await db.insert(schema.locations).values(LOCATIONS);
     console.log("· locations");
+  }
+  if (await empty("location_seasons")) {
+    const locs = await db.select().from(schema.locations);
+    const rows = locs.flatMap((l) => {
+      const place = placeForLocationName(l.name);
+      return SCHOOL_SEASONS.filter((x) => x.place === place).map((x) => ({ locationId: l.id, startDate: x.startDate, endDate: x.endDate, label: x.label }));
+    });
+    if (rows.length) await db.insert(schema.locationSeasons).values(rows);
+    console.log("· location seasons (UT Knoxville calendar)");
   }
   if (await empty("career_entries")) {
     await db.insert(schema.careerEntries).values(CAREER);
@@ -73,7 +83,7 @@ export async function seed(databaseUrl = process.env.DATABASE_URL!) {
         phoneDisplay: "(615) 767-3883",
         instagram: "alon_biger",
         youtube: "https://www.youtube.com/@alonbiger2005",
-        serviceAreas: ["Brentwood / Nashville, TN", "Maryville / Knoxville, TN"],
+        serviceAreas: ["Brentwood / Nashville, TN", "Knoxville, TN"],
         heroImageUrl: "",
         portraitImageUrl: "",
       },

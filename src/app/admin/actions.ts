@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { eq } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { createSession, destroySession, requireAdmin } from "@/lib/auth/session";
@@ -14,6 +14,7 @@ import { disconnectCalendar, ensureWatch, reconcileCalendar, selectCalendar } fr
 import { setSetting, SETTINGS } from "@/lib/settings";
 import { saveUpload } from "@/lib/storage";
 import { DateTime } from "luxon";
+import { placeForLocationName, SCHOOL_SEASONS } from "@/lib/scheduling/school-calendar";
 
 export type ActionState = { ok: boolean; message: string; warning?: string } | null;
 
@@ -202,6 +203,73 @@ export async function deleteOverride(fd: FormData) {
   await requireAdmin();
   await db().delete(schema.availabilityOverrides).where(eq(schema.availabilityOverrides.id, s(fd, "id")));
   revalidatePath("/admin/availability");
+}
+
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a date");
+
+/** Days off from the month calendar: whole-day blocks for every location. */
+export async function saveDaysOff(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  await requireAdmin();
+  try {
+    const add = [...new Set(fd.getAll("add").map(String))].map((d) => isoDate.parse(d));
+    const remove = [...new Set(fd.getAll("remove").map(String))].map((d) => isoDate.parse(d));
+    if (add.length + remove.length > 800) throw new Error("Too many days at once.");
+    await db().transaction(async (tx) => {
+      const wholeDay = and(eq(schema.availabilityOverrides.kind, "block"), isNull(schema.availabilityOverrides.startTime), isNull(schema.availabilityOverrides.locationId));
+      const touched = [...add, ...remove];
+      if (touched.length) await tx.delete(schema.availabilityOverrides).where(and(wholeDay, inArray(schema.availabilityOverrides.date, touched)));
+      if (add.length) await tx.insert(schema.availabilityOverrides).values(add.map((date) => ({ date, kind: "block", startTime: null, endTime: null, locationId: null, note: "Day off" })));
+    });
+    revalidatePath("/admin/availability");
+    return { ok: true, message: `Days off saved (${add.length} added, ${remove.length} removed).` };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function addSeason(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  await requireAdmin();
+  try {
+    const locationId = z.string().uuid("Choose a location").parse(s(fd, "locationId"));
+    const startDate = isoDate.parse(s(fd, "startDate"));
+    const endDate = isoDate.parse(s(fd, "endDate"));
+    if (endDate < startDate) throw new Error("The end date must be on or after the start date.");
+    await db().insert(schema.locationSeasons).values({ locationId, startDate, endDate, label: s(fd, "label").slice(0, 80) });
+    revalidatePath("/admin/availability");
+    revalidatePublic();
+    return { ok: true, message: "Dates added." };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function deleteSeason(fd: FormData) {
+  await requireAdmin();
+  await db().delete(schema.locationSeasons).where(eq(schema.locationSeasons.id, s(fd, "id")));
+  revalidatePath("/admin/availability");
+  revalidatePublic();
+}
+
+/** Replace all seasons with the UT Knoxville school-calendar dates. */
+export async function resetSeasonsToSchoolCalendar(): Promise<ActionState> {
+  await requireAdmin();
+  try {
+    const locs = await db().select().from(schema.locations);
+    const rows = locs.flatMap((l) => {
+      const place = placeForLocationName(l.name);
+      return SCHOOL_SEASONS.filter((x) => x.place === place).map((x) => ({ locationId: l.id, startDate: x.startDate, endDate: x.endDate, label: x.label }));
+    });
+    if (!rows.length) throw new Error("No location is named Brentwood/Nashville or Knoxville.");
+    await db().transaction(async (tx) => {
+      await tx.delete(schema.locationSeasons);
+      await tx.insert(schema.locationSeasons).values(rows);
+    });
+    revalidatePath("/admin/availability");
+    revalidatePublic();
+    return { ok: true, message: "Dates reset to the UT Knoxville calendar." };
+  } catch (e) {
+    return fail(e);
+  }
 }
 
 export async function saveLocation(_prev: ActionState, fd: FormData): Promise<ActionState> {

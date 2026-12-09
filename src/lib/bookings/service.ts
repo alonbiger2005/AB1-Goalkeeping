@@ -82,6 +82,7 @@ export type AvailabilityContext = {
   settings: BookingSettings;
   rules: { weekday: number; startTime: string; endTime: string; active: boolean }[];
   overrides: { date: string; kind: "block" | "extra"; startTime: string | null; endTime: string | null }[];
+  seasons: { startDate: string; endDate: string }[];
   bookings: HeldBooking[];
   calendarBusy: BusyInterval[];
   calendarMode: CalendarMode;
@@ -158,6 +159,10 @@ export async function loadAvailabilityContext(
           lte(schema.availabilityOverrides.date, DateTime.fromJSDate(to).plus({ days: 1 }).toISODate()!),
         ),
       );
+  const seasons = await q
+    .select({ startDate: schema.locationSeasons.startDate, endDate: schema.locationSeasons.endDate })
+    .from(schema.locationSeasons)
+    .where(eq(schema.locationSeasons.locationId, locationId));
   const bookings = await holdingIntervals(q, DateTime.fromJSDate(from).minus({ days: 1 }).toJSDate(), DateTime.fromJSDate(to).plus({ days: 1 }).toJSDate(), opts.excludeBookingId);
 
   let calendarBusy: BusyInterval[] = [];
@@ -185,6 +190,7 @@ export async function loadAvailabilityContext(
     settings,
     rules: rules.map((r) => ({ weekday: r.weekday, startTime: r.startTime, endTime: r.endTime, active: r.active })),
     overrides: overrides.map((o) => ({ date: o.date, kind: o.kind as "block" | "extra", startTime: o.startTime, endTime: o.endTime })),
+    seasons,
     bookings,
     calendarBusy,
     calendarMode,
@@ -300,7 +306,7 @@ export async function createBookingRequest(input: BookingRequestInput, now = new
         pricePerPlayerCents: priced.pricePerPlayerCents,
         totalCents: priced.totalCents,
         locationId: ctx.location.id,
-        locationName: `${ctx.location.name} (${ctx.location.area})`,
+        locationName: ctx.location.name,
         timezone: ctx.location.timezone,
         startAt: start,
         endAt: end,

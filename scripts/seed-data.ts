@@ -215,7 +215,7 @@ export const COACHING = [
     periodLabel: "Present",
     summary:
       "Individual and small-group goalkeeper development for youth and high school goalkeepers, built on the experience of competing at club, high school, collegiate and semi-pro levels.",
-    highlights: ["Individual sessions", "Small-group and group sessions", "Training in Brentwood / Nashville and Maryville / Knoxville"],
+    highlights: ["Individual sessions", "Small-group and group sessions", "Training in Brentwood / Nashville and Knoxville"],
     verification: "founder_provided" as const,
     published: true,
     sortOrder: 1,
@@ -257,14 +257,14 @@ export const BIO = {
 export const LOCATIONS = [
   {
     name: "Brentwood / Nashville",
-    area: "Middle Tennessee",
+    area: "Winter break, spring break & summer",
     timezone: "America/Chicago",
     notes: "Alon confirms the exact field after you book.",
     sortOrder: 1,
   },
   {
-    name: "Maryville / Knoxville",
-    area: "East Tennessee",
+    name: "Knoxville",
+    area: "During the school year",
     timezone: "America/New_York",
     notes: "Alon confirms the exact field after you book.",
     sortOrder: 2,

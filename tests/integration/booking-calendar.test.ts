@@ -89,6 +89,8 @@ beforeAll(async () => {
   cal = await import("@/lib/google/calendar");
   settings = await import("@/lib/settings");
 
+  // These tests exercise weekly hours on fixed dates; the school-calendar seasons are tested separately.
+  await dbm.db().delete(dbm.schema.locationSeasons);
   const locs = await dbm.db().select().from(dbm.schema.locations);
   brentwood = locs.find((l) => l.timezone === CHI)!.id;
   maryville = locs.find((l) => l.timezone === NY)!.id;
@@ -169,13 +171,26 @@ describe("Availability", () => {
     expect(JSON.stringify(r)).not.toContain("ECON");
   });
 
-  it("shows Eastern-time slots for the Maryville location", async () => {
+  it("shows Eastern-time slots for the Knoxville location", async () => {
     const r = await svc.getPublicAvailability(maryville, targetDate, 1);
     expect(r.state).toBe("ok");
     if (r.state !== "ok") return;
     expect(r.timezone).toBe(NY);
     expect(r.slots[0].localTime).toBe("3:00 PM");
     expect(r.slots[0].start).toBe(at("15:00", NY));
+  });
+
+  it("offers a location's hours only on the dates Alon is there (seasons)", async () => {
+    const next = DateTime.fromISO(targetDate).plus({ days: 1 }).toISODate()!;
+    const [row] = await dbm.db().insert(dbm.schema.locationSeasons).values({ locationId: maryville, startDate: next, endDate: next, label: "Test" }).returning();
+    try {
+      const r = await svc.getPublicAvailability(maryville, targetDate, 1);
+      expect(r.state === "ok" && r.slots.length).toBe(0); // Knoxville has seasons, and targetDate isn't in one
+      const b = await svc.getPublicAvailability(brentwood, targetDate, 1);
+      expect(b.state === "ok" && b.slots.length).toBeGreaterThan(0); // Brentwood has no seasons → every week
+    } finally {
+      await dbm.db().delete(dbm.schema.locationSeasons).where(eq(dbm.schema.locationSeasons.id, row.id));
+    }
   });
 });
 

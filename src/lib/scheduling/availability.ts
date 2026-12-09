@@ -28,6 +28,12 @@ export type Override = {
   endTime: string | null;
 };
 export type BusyInterval = { start: string | Date; end: string | Date };
+/**
+ * A date range (inclusive, local to the location) when the coach is in that
+ * location — e.g. Knoxville during the school year, Brentwood during breaks.
+ * When a location has seasons, its weekly hours apply only inside them.
+ */
+export type Season = { startDate: string; endDate: string };
 /** A website booking holding time. programId/seats enable group-session sharing. */
 export type HeldBooking = BusyInterval & { programId?: string | null; seats?: number };
 /** The program being booked: capacity = max goalkeepers in one session (1 = individual). */
@@ -59,6 +65,8 @@ export type AvailabilityInput = {
   timezone: string;
   rules: Rule[];
   overrides: Override[];
+  /** Empty or omitted → the weekly hours apply on every date. */
+  seasons?: Season[];
   settings: BookingRules;
   /** Existing bookings that hold time (pending, proposed, confirmed, completed), any location. */
   bookings: HeldBooking[];
@@ -111,8 +119,14 @@ function subtract(windows: Window[], block: Window): Window[] {
   return out;
 }
 
+/** Is the coach in this location on `date`? (No seasons → always.) */
+export function inSeason(date: string, seasons: Season[] | undefined): boolean {
+  if (!seasons || seasons.length === 0) return true;
+  return seasons.some((s) => date >= s.startDate && date <= s.endDate);
+}
+
 /** Windows of coach-defined availability for one local date. */
-export function windowsForDate(date: string, zone: string, rules: Rule[], overrides: Override[]): Window[] {
+export function windowsForDate(date: string, zone: string, rules: Rule[], overrides: Override[], seasons?: Season[]): Window[] {
   const day = DateTime.fromISO(date, { zone });
   const weekday = day.weekday; // 1..7
   let windows: Window[] = [];
@@ -121,7 +135,7 @@ export function windowsForDate(date: string, zone: string, rules: Rule[], overri
     const e = localDateTime(date, endT, zone) ?? localDateTime(date, nextValidTime(date, endT, zone), zone);
     if (s && e && e > s) windows.push({ start: s, end: e });
   };
-  for (const r of rules) if (r.active !== false && r.weekday === weekday) push(r.startTime, r.endTime);
+  if (inSeason(date, seasons)) for (const r of rules) if (r.active !== false && r.weekday === weekday) push(r.startTime, r.endTime);
   const todays = overrides.filter((o) => o.date === date);
   for (const o of todays) if (o.kind === "extra" && o.startTime && o.endTime) push(o.startTime, o.endTime);
   for (const o of todays) {
@@ -221,7 +235,7 @@ export function computeSlots(input: AvailabilityInput): Slot[] {
     const dayInterval = Interval.fromDateTimes(dayStart, dayStart.plus({ days: 1 }));
     const dayFull = sessionsOn(input.bookings, dayInterval) >= settings.maxSessionsPerDay;
 
-    for (const w of windowsForDate(date, zone, input.rules, input.overrides)) {
+    for (const w of windowsForDate(date, zone, input.rules, input.overrides, input.seasons)) {
       // Grid starts, plus the start of any existing session of this group program
       // inside the window (so an off-grid group session can still be joined).
       const starts = new Map<number, DateTime>();
@@ -284,7 +298,7 @@ export function checkSlot(input: Omit<AvailabilityInput, "fromDate" | "days">, s
   if (start < now.plus({ hours: settings.minNoticeHours })) return "too_soon";
   if (start > now.plus({ days: settings.maxAdvanceDays })) return "too_far";
   const end = start.plus({ minutes: settings.sessionDurationMinutes });
-  const inWindow = windowsForDate(date, zone, input.rules, input.overrides).some((w) => start >= w.start && end <= w.end);
+  const inWindow = windowsForDate(date, zone, input.rules, input.overrides, input.seasons).some((w) => start >= w.start && end <= w.end);
   if (!inWindow) return "outside_hours";
   const fit = sessionFit(input.bookings, start.toMillis(), end.toMillis(), input.program, settings.bufferMinutes);
   if (fit.kind === "join" && fit.taken >= (input.program?.capacity ?? 1)) return "session_full";
