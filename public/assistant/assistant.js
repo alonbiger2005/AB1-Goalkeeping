@@ -64,7 +64,7 @@
         { label: "Home", href: "/" },
       ],
     },
-    { label: "Contact Alon", href: "/contact", say: "Here's the contact form. I can fill it in with you." },
+    { label: "Contact Alon", href: "/contact", say: "Here's how to reach Alon." },
   ];
 
   var DEFAULT_FAQ = [
@@ -2905,10 +2905,15 @@
             }),
           );
       }
-      Promise.resolve()
-        .then(function () {
-          return sp.start();
-        })
+      // start() runs synchronously inside the tap, so adapters that need a user
+      // gesture (browser dictation services) accept it.
+      var started;
+      try {
+        started = sp.start();
+      } catch (e) {
+        started = Promise.reject(e);
+      }
+      Promise.resolve(started)
         .then(null, function (e) {
           warn(e);
           V.active = false;
@@ -3035,7 +3040,10 @@
     var avoid = [].concat(cfg.avoid || []).filter(Boolean);
     if (avoid.length)
       qsa(D, avoid.join(",")).forEach(function (n) {
-        if (!ours(n) && visible(n)) add(n.getBoundingClientRect());
+        // A plain size/visibility test: checkVisibility() can report false for
+        // on-screen content inside <details> or content-visibility containers.
+        if (ours(n) || !n.isConnected || W.getComputedStyle(n).visibility === "hidden") return;
+        add(n.getBoundingClientRect());
       });
     if (typeof D.elementsFromPoint !== "function") return top;
     var xs = [x0 + 3, (x0 + x1) / 2, x1 - 3];
