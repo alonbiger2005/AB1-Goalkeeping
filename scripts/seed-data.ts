@@ -259,14 +259,16 @@ export const LOCATIONS = [
     name: "Brentwood / Nashville",
     area: "Winter break, spring break & summer",
     timezone: "America/Chicago",
-    notes: "Alon confirms the exact field after you book.",
+    address: "Smith Park (Marcella Vivrette Smith Park), 1825 Wilson Pike, Brentwood, TN 37027",
+    notes: null,
     sortOrder: 1,
   },
   {
     name: "Knoxville",
     area: "During the school year",
     timezone: "America/New_York",
-    notes: "Alon confirms the exact field after you book.",
+    address: "UT RecSports Fields at Sutherland, 3620 Sutherland Ave, Knoxville, TN 37919",
+    notes: null,
     sortOrder: 2,
   },
 ];

@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { CancelBooking } from "@/components/booking/CancelBooking";
 import { ProposalResponse } from "@/components/booking/ProposalResponse";
 import { PaymentNotice } from "@/components/site/blocks";
 import { PageHero, Section } from "@/components/ui/Section";
-import { findBookingForParent } from "@/lib/bookings/service";
+import { db, schema } from "@/db";
+import { eq } from "drizzle-orm";
+import { findBookingForParent, parentCanCancel } from "@/lib/bookings/service";
 import { getVenmo } from "@/lib/content";
 import { formatUSD } from "@/lib/pricing";
 import { formatInZone, zoneLabel } from "@/lib/scheduling/availability";
@@ -25,7 +28,8 @@ export default async function BookingStatusPage({ params, searchParams }: { para
   if (!t) notFound();
   const b = await findBookingForParent(reference, t);
   if (!b) notFound();
-  const venmo = await getVenmo();
+  const [venmo, location] = await Promise.all([getVenmo(), db().query.locations.findFirst({ where: eq(schema.locations.id, b.locationId) })]);
+  const cancellable = parentCanCancel(b);
   const s = STATUS[b.status];
   const fmt = (d: Date) => formatInZone(d, b.timezone, "cccc, LLLL d, yyyy 'at' h:mm a");
   return (
@@ -37,7 +41,7 @@ export default async function BookingStatusPage({ params, searchParams }: { para
             {[
               ["Program", `${b.programName} · ${b.playerCount} goalkeeper${b.playerCount > 1 ? "s" : ""}`],
               [b.status === "proposed" ? "Originally requested" : "When", `${fmt(b.startAt)} (${zoneLabel(b.timezone)})`],
-              ["Where", b.locationName],
+              ["Where", location?.address ? `${b.locationName} — ${location.address}` : b.locationName],
               ["Session price", formatUSD(b.totalCents)],
             ].map(([k, v]) => (
               <div key={k} className="grid gap-1 px-5 py-4 sm:grid-cols-3">
@@ -56,6 +60,7 @@ export default async function BookingStatusPage({ params, searchParams }: { para
               <ProposalResponse reference={b.reference} token={t} />
             </div>
           )}
+          {cancellable && <CancelBooking reference={b.reference} token={t} />}
           {["pending", "proposed", "confirmed", "completed"].includes(b.status) && <PaymentNotice venmoUsername={venmo.username || undefined} />}
         </div>
       </Section>

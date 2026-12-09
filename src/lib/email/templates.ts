@@ -99,7 +99,7 @@ export function googleCalendarLink(b: Pick<EmailBooking, "programName" | "startA
     dates: `${gcalStamp(b.startAt)}/${gcalStamp(b.endAt)}`,
     ctz: b.timezone,
     details: `Goalkeeper training with ${coachName}. Booking reference: ${b.reference}. Bring gloves, water and boots for grass or turf. Payment after the session via Venmo / Zelle.`,
-    location: [b.locationName, b.locationAddress].filter(Boolean).join(", "),
+    location: b.locationAddress || b.locationName,
   });
   return `https://calendar.google.com/calendar/render?${q.toString()}`;
 }
@@ -175,10 +175,10 @@ export function parentConfirmed(siteUrl: string, b: EmailBooking, c: Contact, ma
         button(googleCalendarLink(b, c.name), "Add to Google Calendar") +
         `<div style="background:#0B0D0F;color:#fff;border-radius:8px;padding:14px 16px;margin:16px 0;font-size:14px;line-height:1.6"><strong style="color:#C4F200">BOOK → TRAIN → PAY</strong><br>${esc(venmoLine(c.venmoUsername))}</div>` +
         p(`Questions or need to make a change? Call or text ${esc(c.phoneDisplay)} or reply to this email.`) +
-        button(manageUrl, "View booking"),
+        button(manageUrl, "View or cancel booking"),
       c,
     ),
-    text: `Hi ${b.guardianName},\n\nYour session is confirmed.\n\n${plain(rows)}\n\nAdd to Google Calendar: ${googleCalendarLink(b, c.name)}\n\n${venmoLine(c.venmoUsername)}\n\nQuestions: ${c.phoneDisplay}\n${manageUrl}`,
+    text: `Hi ${b.guardianName},\n\nYour session is confirmed.\n\n${plain(rows)}\n\nAdd to Google Calendar: ${googleCalendarLink(b, c.name)}\n\n${venmoLine(c.venmoUsername)}\n\nQuestions: ${c.phoneDisplay}\nView or cancel your booking: ${manageUrl}`,
   };
 }
 
@@ -262,6 +262,46 @@ export function parentCancelled(siteUrl: string, b: EmailBooking, reason: string
       c,
     ),
     text: `Hi ${b.guardianName},\n\nSession ${b.reference} has been cancelled. No payment is due.${reason ? `\nMessage: ${reason}` : ""}`,
+  };
+}
+
+/** Parent's own cancellation, confirmed back to them. */
+export function parentCancelledByParent(siteUrl: string, b: EmailBooking, c: Contact) {
+  const w = when(b);
+  return {
+    subject: `Cancelled: ${b.programName} on ${formatInZone(b.startAt, b.timezone, "ccc LLL d")}`,
+    html: layout(
+      siteUrl,
+      "Your session is cancelled",
+      p(`Hi ${esc(b.guardianName)},`) +
+        p(`You cancelled the ${esc(b.programName)} session on ${esc(w.date)} at ${esc(formatInZone(b.startAt, b.timezone, "h:mm a"))} (${esc(w.zone)}). No payment is due. Alon has been notified.`) +
+        p("You're always welcome to book another time.") +
+        button(`${siteUrl}/book`, "Book another session"),
+      c,
+    ),
+    text: `Hi ${b.guardianName},\n\nYou cancelled the ${b.programName} session on ${w.date} at ${formatInZone(b.startAt, b.timezone, "h:mm a")} (${w.zone}). No payment is due. Alon has been notified.\n\nBook another time: ${siteUrl}/book`,
+  };
+}
+
+/** Coach notification: "Alon, <parent> canceled <program> for <time>." */
+export function adminParentCancelled(
+  siteUrl: string,
+  b: EmailBooking & { bookingId: string; guardianEmail: string; guardianPhone: string },
+  c: Contact,
+  calendarProblem: string | null,
+) {
+  const w = when(b);
+  const first = c.name.trim().split(/\s+/)[0] || "Coach";
+  const sentence = `${first}, ${b.guardianName} canceled ${b.programName} for ${w.date} at ${formatInZone(b.startAt, b.timezone, "h:mm a")} (${w.zone}).`;
+  const after = calendarProblem
+    ? `The spot is open again for booking. ${calendarProblem} Please remove the event from your calendar.`
+    : "The spot is open again for booking, and the event was removed from your Google Calendar.";
+  const rows: [string, string][] = [["Parent / guardian", b.guardianName], ["Email", b.guardianEmail], ["Phone", b.guardianPhone], ["Goalkeeper", b.athleteName], ...sessionRows(b)];
+  const link = `${siteUrl}/admin/bookings/${b.bookingId}`;
+  return {
+    subject: `Cancelled: ${b.guardianName} — ${b.programName}, ${formatInZone(b.startAt, b.timezone, "ccc LLL d, h:mm a")}`,
+    html: layout(siteUrl, "Session cancelled", p(`<strong>${esc(sentence)}</strong>`) + p(esc(after)) + detailsTable(rows) + button(link, "Open in dashboard")),
+    text: `${sentence}\n\n${after}\n\n${plain(rows)}\n\n${link}`,
   };
 }
 

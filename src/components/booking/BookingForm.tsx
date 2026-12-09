@@ -7,7 +7,7 @@ import { formatUSD, playerRange } from "@/lib/pricing";
 
 type Program = { id: string; slug: string; name: string; tagline: string | null; pricePerPlayerCents: number; minPlayers: number; maxPlayers: number };
 type Season = { startDate: string; endDate: string; label: string };
-type Location = { id: string; name: string; area: string; timezone: string; notes: string | null; seasons?: Season[] };
+type Location = { id: string; name: string; area: string; timezone: string; address?: string | null; notes: string | null; seasons?: Season[] };
 type Slot = { start: string; end: string; localDate: string; localTime: string; timezone: string; capacity: number; seatsLeft: number };
 type Avail =
   | { state: "ok"; slots: Slot[]; timezone: string; calendarMode: string }
@@ -190,6 +190,15 @@ export function BookingForm({
               Back to home
             </Link>
           </div>
+          {result.manageUrl && (
+            <p className="border-t border-line pt-4 text-sm text-white/70">
+              Can&apos;t make it?{" "}
+              <a href={result.manageUrl} className="font-semibold text-volt underline">
+                View or cancel your booking
+              </a>{" "}
+              any time before the session. The link is also in your confirmation email.
+            </p>
+          )}
         </div>
       </div>
     );
@@ -279,6 +288,11 @@ export function BookingForm({
                           <span className="font-semibold text-white">{fmtRange(x)}</span> <span className="text-mute">{x.label}</span>
                         </span>
                       ))}
+                    </span>
+                  )}
+                  {l.address && (
+                    <span className="mt-3 block text-sm text-white/85">
+                      <span className="font-semibold text-volt">Field:</span> {l.address}
                     </span>
                   )}
                   {l.notes && <span className="mt-2 block text-sm text-mute">{l.notes}</span>}
@@ -472,7 +486,7 @@ export function BookingForm({
               {[
                 ["Session", `${program.name} · 1 goalkeeper`],
                 ["When", `${DateTime.fromISO(slot.start).setZone(slot.timezone).toFormat("cccc, LLLL d, yyyy 'at' h:mm a")} (${zone})`],
-                ["Where", `${location.name} — exact field confirmed by Alon`],
+                ["Where", location.address ? `${location.name} — ${location.address}` : location.name],
                 ["Goalkeeper", `${details.athleteName} · ${details.ageGroup} · ${details.experienceLevel}`],
                 ["Parent / guardian", `${details.guardianName} · ${details.guardianEmail} · ${details.guardianPhone}`],
                 ...(details.goals ? [["Notes", details.goals]] : []),

@@ -378,6 +378,52 @@ describe("Proposals", () => {
   });
 });
 
+describe("Parent cancellation", () => {
+  const day = DateTime.fromISO(targetDate).plus({ days: 7 }).toISODate()!;
+  const open16 = async () => {
+    const r = await svc.getPublicAvailability(brentwood, day, 1, individual);
+    return r.slots.some((x) => x.start === at("16:00", CHI, day));
+  };
+
+  it("parent cancels from their link: spot freed, calendar event removed, coach + parent emailed", async () => {
+    const b = await svc.createBookingRequest(baseRequest({ guardianName: "Jamie Rivera", startAt: at("16:00", CHI, day) }));
+    expect((await svc.approveBooking(b.id, "test")).ok).toBe(true);
+    const confirmed = (await svc.getBookingDetail(b.id)).booking;
+    expect(await open16()).toBe(false); // the individual session holds the slot
+    const confirmEmail = mock.state.emails.filter((e) => e.subject.startsWith("Confirmed:")).at(-1)!;
+    expect(confirmEmail.text).toContain("View or cancel your booking:");
+
+    expect((await svc.cancelBookingByParent(b.reference, "forged-token")).ok).toBe(false);
+    const before = mock.state.emails.length;
+    const r = await svc.cancelBookingByParent(b.reference, svc.manageToken(b.id));
+    expect(r.ok).toBe(true);
+
+    const after = (await svc.getBookingDetail(b.id)).booking;
+    expect(after.status).toBe("cancelled");
+    expect(mock.state.events.get(confirmed.calendarEventId!)!.status).toBe("cancelled");
+    expect(await open16()).toBe(true); // the spot is bookable again
+
+    const sent = mock.state.emails.slice(before);
+    expect(sent).toHaveLength(2);
+    const coach = sent.find((e) => e.to[0] === "coach@example.com")!;
+    expect(coach.subject).toMatch(/^Cancelled: Jamie Rivera — Individual Training/);
+    expect(coach.text).toMatch(/^\w+, Jamie Rivera canceled Individual Training for /);
+    expect(coach.text).toContain("removed from your Google Calendar");
+    const parent = sent.find((e) => e.to[0] !== "coach@example.com")!;
+    expect(parent.text).toContain("You cancelled the Individual Training session");
+
+    expect((await svc.cancelBookingByParent(b.reference, svc.manageToken(b.id))).message).toMatch(/already cancelled/);
+  });
+
+  it("can't cancel online once the session has started", async () => {
+    const b = await svc.createBookingRequest(baseRequest({ startAt: at("18:00", CHI, day) }));
+    const r = await svc.cancelBookingByParent(b.reference, svc.manageToken(b.id), new Date(b.startAt.getTime() + 60_000));
+    expect(r.ok).toBe(false);
+    expect(r.message).toMatch(/already started/);
+    await svc.cancelBooking(b.id, "test", null, false);
+  });
+});
+
 describe("Authorization problems", () => {
   it("revoked authorization → needs_reauth, no public slots, approval blocked", async () => {
     const pending = await svc.createBookingRequest(baseRequest({ startAt: at("19:00", CHI, DateTime.fromISO(targetDate).plus({ days: 3 }).toISODate()!) }));

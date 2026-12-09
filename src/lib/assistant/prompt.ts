@@ -79,7 +79,7 @@ export function siteFacts(programs: ProgramFact[]): string {
     "- Price is per goalkeeper. Each parent books and pays only for their own goalkeeper.",
     "- Group sessions are shared with goalkeepers from other families, up to the program's maximum.",
     "- Payment is collected after the training session via Venmo / Zelle. There is no online payment.",
-    "- Locations: Brentwood / Nashville during winter break, spring break and summer; Knoxville during the school year. The booking calendar automatically shows where Alon is on each date. Alon confirms the exact field after booking.",
+    "- Locations: Brentwood / Nashville during winter break, spring break and summer; Knoxville during the school year. The booking calendar automatically shows where Alon is on each date. Fields: Smith Park (1825 Wilson Pike, Brentwood) for Brentwood / Nashville; UT RecSports Fields at Sutherland (3620 Sutherland Ave, Knoxville) for Knoxville.",
     "- Booking is instant. The family gets a confirmation email with an \"Add to Google Calendar\" link.",
     "- Bookings for athletes under 18 are made by a parent or guardian.",
     "- What to bring: goalkeeper gloves, footwear for grass or turf, water, weather-appropriate training clothes.",

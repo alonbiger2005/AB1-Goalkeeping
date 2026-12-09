@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { db, schema } from "@/db";
-import { BookingError, bookingRequestSchema, createBookingRequest, getContact, respondToProposal } from "@/lib/bookings/service";
+import { BookingError, bookingRequestSchema, cancelBookingByParent, createBookingRequest, getContact, manageUrl, respondToProposal } from "@/lib/bookings/service";
 import { adminNotifyAddress, sendEmail } from "@/lib/email/send";
 import { adminInquiry, googleCalendarLink } from "@/lib/email/templates";
 import { rateLimit } from "@/lib/rate-limit";
@@ -17,6 +17,8 @@ export type FormState = {
   confirmed?: boolean;
   /** "Add to Google Calendar" link for the parent's own calendar. */
   calendarLink?: string;
+  /** The parent's private link to view or cancel this booking. */
+  manageUrl?: string;
 } | null;
 
 const TOPICS = ["Private coaching", "Group training", "Soccer camps", "Club partnerships", "General question"] as const;
@@ -67,6 +69,7 @@ export async function submitBooking(input: unknown): Promise<FormState> {
       reference: b.reference,
       confirmed,
       calendarLink: confirmed ? googleCalendarLink(b, (await getContact()).name) : undefined,
+      manageUrl: manageUrl(b),
     };
   } catch (e) {
     if (e instanceof BookingError) return { ok: false, message: e.message };
@@ -78,5 +81,11 @@ export async function submitBooking(input: unknown): Promise<FormState> {
 export async function respondProposalAction(reference: string, token: string, accept: boolean): Promise<FormState> {
   if (!(await rateLimit(`proposal:${await clientIp()}`, 20, 3600))) return { ok: false, message: "Too many attempts. Please try again later." };
   const r = await respondToProposal(reference, token, accept);
+  return { ok: r.ok, message: r.message };
+}
+
+export async function cancelBookingAction(reference: string, token: string): Promise<FormState> {
+  if (!(await rateLimit(`cancel:${await clientIp()}`, 20, 3600))) return { ok: false, message: "Too many attempts. Please try again later." };
+  const r = await cancelBookingByParent(reference, token);
   return { ok: r.ok, message: r.message };
 }

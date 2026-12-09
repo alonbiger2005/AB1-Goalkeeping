@@ -78,7 +78,7 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
           {ready ? (
             <BookingForm
               programs={programs.map((p) => ({ id: p.id, slug: p.slug, name: p.name, tagline: p.tagline, pricePerPlayerCents: p.pricePerPlayerCents, minPlayers: p.minPlayers, maxPlayers: p.maxPlayers }))}
-              locations={locations.map((l) => ({ id: l.id, name: l.name, area: l.area, timezone: l.timezone, notes: l.notes, seasons: seasonsFor(l.id) }))}
+              locations={locations.map((l) => ({ id: l.id, name: l.name, area: l.area, timezone: l.timezone, address: l.address, notes: l.notes, seasons: seasonsFor(l.id) }))}
               initialProgram={chosen.slug}
               durationMinutes={settings.sessionDurationMinutes!}
               venmoUsername={venmo.username || undefined}
@@ -179,7 +179,11 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
                     ))}
                   </ul>
                 )}
-                {l.address && <p className="mt-3 text-white/85">{l.address}</p>}
+                {l.address && (
+                  <p className="mt-3 text-white/85">
+                    <span className="font-semibold text-volt">Field:</span> {l.address}
+                  </p>
+                )}
                 {l.notes && <p className="mt-3 text-sm text-mute">{l.notes}</p>}
               </li>
             );

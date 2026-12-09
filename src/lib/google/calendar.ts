@@ -348,7 +348,7 @@ export function eventIdForBooking(bookingId: string): string {
 function eventBody(e: EventInput) {
   return {
     summary: `AB1 Goalkeeping — ${e.programName}`,
-    location: [e.locationName, e.locationAddress].filter(Boolean).join(", "),
+    location: e.locationAddress || e.locationName,
     description: [
       `Booking reference: ${e.reference}`,
       `Program: ${e.programName}`,

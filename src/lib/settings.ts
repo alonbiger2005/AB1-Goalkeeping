@@ -79,7 +79,7 @@ const policies = z.object({
   waiverText: z.string().default(""),
   trainingLocationNote: z
     .string()
-    .default("Sessions take place at outdoor fields in the selected area. Alon confirms the exact field with you after you book."),
+    .default("Brentwood / Nashville sessions are at Smith Park in Brentwood. Knoxville sessions are at the UT RecSports Fields at Sutherland."),
 });
 
 export const SETTINGS = { profile, booking, venmo, announcement, method, policies } as const;

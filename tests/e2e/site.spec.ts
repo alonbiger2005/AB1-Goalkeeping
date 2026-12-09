@@ -469,4 +469,56 @@ test.describe.serial("coach + parent journey", () => {
     await page.getByRole("button", { name: "Save payment" }).click();
     await expect(page.getByText("Payment marked paid.")).toBeVisible();
   });
+
+  test("parent cancels their own booking: spot freed, calendar event removed, coach emailed", async ({ page }) => {
+    const pick = async () => {
+      await page.goto("/book?program=individual");
+      await page.getByRole("button", { name: "Continue" }).click();
+      const area = page.locator("label", { hasText: "Brentwood / Nashville" });
+      await expect(area).toContainText("Field: Smith Park");
+      await area.click();
+      await page.getByRole("button", { name: "Continue" }).click();
+      await expect(page.getByText(/Available times/)).toBeVisible({ timeout: 15_000 });
+    };
+    await pick();
+    const date = (await page.locator('input[name="date"]:checked').getAttribute("value"))!;
+    const slot = page.locator('label:has(input[name="time"])').first();
+    const time = (await slot.innerText()).match(/\d+:\d\d (AM|PM)/)![0];
+    await slot.click();
+    await page.getByRole("button", { name: "Continue" }).click();
+    await page.getByLabel("Goalkeeper's name").fill("Casey");
+    await page.getByLabel("Age group").selectOption("U13–U14");
+    await page.getByLabel("Experience level").selectOption("Competitive club");
+    await page.getByRole("button", { name: "Continue" }).click();
+    await page.getByLabel("Parent / guardian name").fill("Jordan Cancel");
+    await page.getByLabel("Parent / guardian email").fill("jordan.cancel@example.com");
+    await page.getByLabel("Contact phone").fill("615-555-0177");
+    await page.getByRole("button", { name: "Review booking" }).click();
+    await expect(page.getByText(/Smith Park \(Marcella Vivrette Smith Park\), 1825 Wilson Pike/)).toBeVisible();
+    await page.getByRole("checkbox").check();
+    await page.getByRole("button", { name: "Book session" }).click();
+    await expect(page.getByText("You're booked!")).toBeVisible();
+
+    // Cancel from the confirmation screen's private link.
+    await page.getByRole("link", { name: "View or cancel your booking" }).click();
+    await expect(page.getByRole("heading", { name: "Confirmed" })).toBeVisible();
+    await page.getByRole("button", { name: "Cancel booking" }).click();
+    await page.getByRole("button", { name: "Yes, cancel this session" }).click();
+    await expect(page.getByText("Your booking is cancelled and the spot is open again.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Cancelled" })).toBeVisible();
+
+    const state = await (await page.request.get(`${MOCK}/__control/state`)).json();
+    const coach = state.emails.find((e: { subject: string }) => e.subject.startsWith("Cancelled: Jordan Cancel — Individual Training"));
+    expect(coach.to).toEqual(["coach@example.com"]);
+    expect(coach.text).toMatch(/^Alon, Jordan Cancel canceled Individual Training for /);
+    expect(coach.text).toContain("removed from your Google Calendar");
+    const ev = state.events.find((e: { summary?: string; description?: string }) => e.summary === "AB1 Goalkeeping — Individual Training" && e.description?.includes("Jordan Cancel"));
+    expect(ev?.status).toBe("cancelled");
+
+    // The time is bookable again.
+    await pick();
+    const day = page.locator(`label:has(input[name="date"][value="${date}"])`);
+    await day.click();
+    await expect(page.locator('label:has(input[name="time"])').filter({ hasText: new RegExp(`^${time}`) })).toHaveCount(1);
+  });
 });

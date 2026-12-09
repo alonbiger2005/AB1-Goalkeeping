@@ -85,7 +85,7 @@
       label: "Locations",
       match: /\b(where|location|locations|area|areas|field|fields|brentwood|nashville|knoxville|maryville|franklin)\b/i,
       answer:
-        "Brentwood / Nashville during winter break, spring break and summer. Knoxville during the school year. The booking calendar shows where Alon is on each date, and he confirms the exact field after you book.",
+        "Brentwood / Nashville during winter break, spring break and summer. Knoxville during the school year. The booking calendar shows where Alon is on each date. Brentwood sessions are at Smith Park (1825 Wilson Pike); Knoxville sessions are at the UT RecSports Fields at Sutherland (3620 Sutherland Ave).",
     },
     {
       label: "Group sessions",
@@ -140,7 +140,7 @@
     "AB1 Goalkeeping is goalkeeper training by Alon Biger, a college goalkeeper, for youth goalkeepers in Tennessee. Most visitors are parents.",
     "Price is per goalkeeper. Each parent books and pays only for their own goalkeeper. Group sessions are shared with other families up to the program's maximum.",
     "Payment is collected after the training session via Venmo / Zelle. No online payment.",
-    "Locations: Brentwood / Nashville during winter break, spring break and summer; Knoxville during the school year. The booking calendar automatically shows where Alon is on each date. Alon confirms the exact field after booking.",
+    "Locations: Brentwood / Nashville during winter break, spring break and summer; Knoxville during the school year. The booking calendar automatically shows where Alon is on each date. Fields: Smith Park (1825 Wilson Pike, Brentwood) and the UT RecSports Fields at Sutherland (3620 Sutherland Ave, Knoxville).",
     "Booking is instant; the family gets a confirmation email with an \"Add to Google Calendar\" link.",
     "Bookings for athletes under 18 are made by a parent or guardian.",
     "Questions: call or text " + PHONE + ", or use the Contact page.",

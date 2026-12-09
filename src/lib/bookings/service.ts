@@ -706,6 +706,38 @@ export async function cancelBooking(id: string, actor: string, reason: string | 
   return { ok: true, message: "Booking cancelled.", warning };
 }
 
+/**
+ * A parent cancels their own booking from their private manage link, any time
+ * before the session starts. The spot opens up again (cancelled bookings hold no
+ * seats), the event is removed from the coach's Google Calendar, and both the
+ * parent and the coach get an email.
+ */
+/** A parent may cancel online until the session starts. */
+export function parentCanCancel(b: Pick<Booking, "status" | "startAt">, now = new Date()): boolean {
+  return ["pending", "proposed", "confirmed"].includes(b.status) && b.startAt.getTime() > now.getTime();
+}
+
+export async function cancelBookingByParent(reference: string, token: string, now = new Date()): Promise<ActionResult> {
+  const b = await findBookingForParent(reference, token);
+  if (!b) return { ok: false, message: "This link is not valid." };
+  if (b.status === "cancelled") return { ok: false, message: "This booking is already cancelled." };
+  if (!["pending", "proposed", "confirmed"].includes(b.status)) return { ok: false, message: "This booking can no longer be cancelled online." };
+  if (b.startAt.getTime() <= now.getTime()) return { ok: false, message: "This session has already started. Please call or text Alon." };
+  const r = await cancelBooking(b.id, "parent", null, false);
+  if (!r.ok) return r;
+  const d = await emailData(b.id);
+  await Promise.all([
+    sendEmail({ to: d.guardianEmail, template: "parent_cancelled_by_parent", bookingId: b.id, ...T.parentCancelledByParent(siteUrl(), d.email, d.contact) }),
+    sendEmail({
+      to: await adminNotifyAddress(),
+      template: "admin_parent_cancelled",
+      bookingId: b.id,
+      ...T.adminParentCancelled(siteUrl(), { ...d.email, bookingId: b.id, guardianEmail: d.guardian.email, guardianPhone: d.guardian.phone }, d.contact, r.warning ?? null),
+    }),
+  ]);
+  return { ok: true, message: "Your booking is cancelled and the spot is open again. A confirmation email is on its way." };
+}
+
 export async function completeBooking(id: string, actor: string): Promise<ActionResult> {
   const b = await db().query.bookings.findFirst({ where: eq(schema.bookings.id, id) });
   if (!b) return { ok: false, message: "Booking not found." };
