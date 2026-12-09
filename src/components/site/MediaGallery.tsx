@@ -54,13 +54,14 @@ export function MediaGallery({ items, labels }: { items: Item[]; labels: Record<
       <dialog
         ref={dialog}
         onClose={() => setOpen(null)}
-        onClick={(e) => e.target === dialog.current && setOpen(null)}
-        className="m-auto max-h-[90vh] max-w-5xl bg-transparent p-0 backdrop:bg-black/85"
+        // Click anywhere (the photo too) to go back; Escape also closes.
+        onClick={() => setOpen(null)}
+        className="m-auto max-h-[90vh] max-w-5xl cursor-zoom-out bg-transparent p-0 backdrop:bg-black/85"
       >
         {open?.url && (
           <figure>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={open.url} alt={open.alt || open.title} className="max-h-[80vh] w-auto rounded-lg" />
+            <img src={open.url} alt={open.alt || open.title} title="Click to close" className="max-h-[80vh] w-auto rounded-lg" />
             <figcaption className="mt-3 flex items-center justify-between gap-4 text-white">
               <span>{open.title}</span>
               <button type="button" onClick={() => setOpen(null)} className="btn btn-outline !min-h-10 !text-sm">

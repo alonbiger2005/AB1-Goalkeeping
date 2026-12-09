@@ -356,7 +356,7 @@ export function CareerTimeline({ entries }: { entries: Entry[] }) {
                                   credit: m.credit,
                                 })
                               }
-                              className="lift group block w-full overflow-hidden rounded-xl border border-line"
+                              className="lift group block w-full cursor-zoom-in overflow-hidden rounded-xl border border-line"
                               aria-label={`Enlarge photo: ${m.alt || m.title}`}
                             >
                               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -468,8 +468,9 @@ export function CareerTimeline({ entries }: { entries: Entry[] }) {
       <dialog
         ref={dialog}
         onClose={() => setZoom(null)}
-        onClick={(e) => e.target === dialog.current && setZoom(null)}
-        className="m-auto max-h-[92vh] max-w-[94vw] bg-transparent p-0 backdrop:bg-black/85"
+        // Click anywhere (the photo too) to go back; Escape also closes.
+        onClick={() => setZoom(null)}
+        className="m-auto max-h-[92vh] max-w-[94vw] cursor-zoom-out bg-transparent p-0 backdrop:bg-black/85"
       >
         {zoom && (
           <figure>
@@ -477,6 +478,7 @@ export function CareerTimeline({ entries }: { entries: Entry[] }) {
             <img
               src={zoom.url}
               alt={zoom.alt}
+              title="Click to close"
               className="max-h-[80vh] w-auto rounded-lg"
             />
             <figcaption className="mt-3 flex items-center justify-between gap-4 text-sm text-white">
