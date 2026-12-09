@@ -18,7 +18,7 @@ const profile = z.object({
   phoneDisplay: z.string().default("(615) 767-3883"),
   instagram: z.string().default("alon_biger"),
   youtube: z.string().default(""),
-  serviceAreas: z.array(z.string()).default(["Brentwood / Nashville, TN", "Maryville / Knoxville, TN"]),
+  serviceAreas: z.array(z.string()).default(["Brentwood / Nashville, TN", "Knoxville, TN"]),
   heroImageUrl: z.string().default(""),
   portraitImageUrl: z.string().default(""),
 });

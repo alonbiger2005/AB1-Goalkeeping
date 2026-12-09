@@ -1,4 +1,5 @@
 import "server-only";
+import { asc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { getSetting } from "@/lib/settings";
 
@@ -83,8 +84,12 @@ async function sendViaResend(msg: OutgoingEmail, attempt = 1): Promise<SendResul
   }
 }
 
-/** Where founder notifications go: ADMIN_NOTIFY_EMAIL, else the public contact email. */
+/** Where founder notifications go: ADMIN_NOTIFY_EMAIL, else the public contact email, else the
+ * owner's sign-in email (so a freshly set-up site still notifies the coach). */
 export async function adminNotifyAddress(): Promise<string> {
   if (process.env.ADMIN_NOTIFY_EMAIL) return process.env.ADMIN_NOTIFY_EMAIL;
-  return (await getSetting("profile")).email;
+  const contact = (await getSetting("profile")).email;
+  if (contact) return contact;
+  const owner = await db().query.adminUsers.findFirst({ where: eq(schema.adminUsers.role, "owner"), orderBy: asc(schema.adminUsers.createdAt) });
+  return owner?.email ?? "";
 }

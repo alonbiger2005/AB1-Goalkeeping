@@ -6,7 +6,8 @@ import { NextResponse, type NextRequest } from "next/server";
  */
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  if (pathname.startsWith("/admin") && pathname !== "/admin/login" && !request.cookies.has("ab1_admin")) {
+  const open = pathname === "/admin/login" || pathname === "/admin/setup";
+  if (pathname.startsWith("/admin") && !open && !request.cookies.has("ab1_admin")) {
     const url = request.nextUrl.clone();
     url.pathname = "/admin/login";
     url.search = "";

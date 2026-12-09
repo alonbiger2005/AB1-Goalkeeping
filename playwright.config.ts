@@ -40,6 +40,7 @@ export default defineConfig({
         ADMIN_NOTIFY_EMAIL: "coach@example.com",
         CONTACT_EMAIL: "coach@example.com",
         CRON_SECRET: "e2e-cron",
+        ADMIN_SETUP_TOKEN: "e2e-setup-token-0123456789abcdef",
       },
     },
   ],

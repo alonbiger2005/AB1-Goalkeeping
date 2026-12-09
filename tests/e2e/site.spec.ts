@@ -589,3 +589,10 @@ test.describe.serial("coach + parent journey", () => {
     await expect(page.locator('label:has(input[name="time"])').filter({ hasText: new RegExp(`^${time}`) })).toHaveCount(1);
   });
 });
+
+test("one-time coach setup link stays hidden without the token and once an account exists", async ({ request }) => {
+  expect((await request.get("/admin/setup")).status()).toBe(404);
+  expect((await request.get("/admin/setup?t=wrong-token-0123456789abcdef")).status()).toBe(404);
+  // The e2e database already has a coach account, so even the right token shows nothing.
+  expect((await request.get("/admin/setup?t=e2e-setup-token-0123456789abcdef")).status()).toBe(404);
+});

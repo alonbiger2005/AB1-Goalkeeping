@@ -13,7 +13,7 @@ export const metadata: Metadata = {
     template: "%s | AB1 Goalkeeping",
   },
   description:
-    "Specialized goalkeeper training with Alon Biger — NCAA Division III goalkeeper at Maryville College. Individual, small-group and group sessions in Brentwood / Nashville and Maryville / Knoxville, Tennessee.",
+    "Specialized goalkeeper training with Alon Biger — NCAA Division III goalkeeper at Maryville College. Individual, small-group and group sessions in Brentwood / Nashville and Knoxville, Tennessee.",
   applicationName: "AB1 Goalkeeping",
   keywords: [
     "AB1 Goalkeeping",

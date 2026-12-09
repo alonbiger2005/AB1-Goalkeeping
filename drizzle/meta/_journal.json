@@ -50,6 +50,13 @@
       "when": 1796787228895,
       "tag": "0006_location_seasons",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796839256815,
+      "tag": "0007_location_seasons_rls",
+      "breakpoints": true
     }
   ]
 }
