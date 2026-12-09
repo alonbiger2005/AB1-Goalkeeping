@@ -17,7 +17,8 @@ Everything below needs Alon. Each item is either an account or credential only h
 ## 2. Business decisions
 
 - [ ] **Session length** for each session (no length was assumed). Online booking stays closed until it is set.
-- [ ] **Weekly hours** for Brentwood / Nashville (Central) and Maryville / Knoxville (Eastern).
+- [ ] **Weekly hours** for Brentwood / Nashville (Central) and Knoxville (Eastern) — paint them on the week calendars in Admin → Availability.
+- [ ] **Where you are**: check the dates pre-filled from the UT Knoxville academic calendar (summer 2028 ends on an estimated date until the fall 2028 calendar is published; college preseason may start earlier than classes).
 - [ ] Review the defaults: 15-min break between sessions, 24 h minimum notice, 45 days advance, max 4 sessions per day.
 - [ ] **Training locations**: exact fields or parks to show publicly, or keep "confirmed on approval". Only list areas where you actually train. SEO targets Brentwood, Nashville, Franklin, Maryville and Knoxville, so remove any you don't serve.
 - [ ] **AB1 Method**: approve or edit the six proposed pillars.

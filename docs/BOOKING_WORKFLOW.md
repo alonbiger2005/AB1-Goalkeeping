@@ -67,7 +67,7 @@ CONFIRMED · payment UNPAID (due after training) ── confirmation email
 
 A start time is offered only if **all** of these hold:
 
-1. It falls inside the location's weekly hours, or an *extra availability* entry, interpreted in that location's time zone.
+1. It falls inside the location's weekly hours on a date when Alon is in that location (its *seasons* — if a location has none, every date counts), or inside an *extra availability* entry, interpreted in that location's time zone.
 2. It is not inside a *blocked* date or time.
 3. It is at least *minimum notice* hours away and within *book up to* days.
 4. The local day has fewer than *max sessions per day* held bookings.
@@ -91,7 +91,7 @@ The total is recalculated on the server and stored on the booking, so later pric
 
 ## Time zones
 
-- Brentwood / Nashville: `America/Chicago` (Central). Maryville / Knoxville: `America/New_York` (Eastern).
+- Brentwood / Nashville: `America/Chicago` (Central). Knoxville: `America/New_York` (Eastern).
 - Times are stored as UTC instants. Pages, emails and calendar events show the location's local time with the zone named, e.g. "4:00 PM (Central Time)".
 - DST is handled by Luxon. Unit tests cover the March spring-forward gap (2:30 AM is never offered) and the November fall-back.
 

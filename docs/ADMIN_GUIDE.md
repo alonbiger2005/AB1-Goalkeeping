@@ -8,7 +8,7 @@ The **Overview** page shows a live setup checklist. In order:
 
 1. **Profile & settings**: confirm your public email, phone, Instagram and bio. Add your Venmo **business** username when it's ready.
 2. **Google Calendar**: connect (see [GOOGLE_CALENDAR_SETUP.md](GOOGLE_CALENDAR_SETUP.md)) and choose the calendar for training sessions.
-3. **Availability**: set the **session length** (booking stays closed until you do), break between sessions, minimum notice, how far ahead families can book, and max sessions per day. Then add **weekly hours** for each location.
+3. **Availability**: set the **session length** (booking stays closed until you do), break between sessions, minimum notice, how far ahead families can book, and max sessions per day. Then paint your **weekly hours** for each location on its 24-hour week calendar (press and drag; drag over painted time to erase), and press **Save weekly hours**.
 4. **Pricing**: check the three programs.
 5. **Media**: upload photos you own, and mark the rights for each item.
 6. **AB1 Method**: edit the six pillars and tick *I approve this as my coaching philosophy*. Until then the site labels it a proposed framework.
@@ -39,7 +39,9 @@ If you move or delete a training event directly in Google Calendar, or add somet
 
 ### Availability
 
-- **Block dates / add extra time**: block a whole day (leave the times empty) or a time range, or open extra hours on a specific date. Applies to one location or all of them.
+- **Where you are**: a location's weekly hours only apply on its dates. They are pre-filled from the UT Knoxville academic calendar — Knoxville during the school year, Brentwood / Nashville over winter break, spring break and summer. Add or remove date ranges, or press **Reset to UT Knoxville calendar**. A location with no dates uses its hours every week.
+- **Days off**: on the month calendar, click a day or press and drag across days (e.g. Dec 24 → Jan 2) to mark them red, then **Save days off**. Red days can't be booked at any location.
+- **Block part of a day / add extra time**: block a time range, or open extra hours on a specific date. Applies to one location or all of them.
 - **Accept online booking requests** off: pauses booking and shows your pause message on `/book`.
 - **Require Google Calendar** (recommended on): if the calendar connection breaks, families temporarily can't pick times and you can't confirm until you reconnect. That way a time that clashes with your calendar can't be booked.
 
