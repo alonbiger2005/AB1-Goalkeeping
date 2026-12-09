@@ -71,8 +71,9 @@
     {
       label: "Prices",
       match: /\b(price|prices|pricing|cost|costs|how much|rate|rates|fee|fees)\b|\$/i,
-      answer:
-        "Prices are per goalkeeper, per session: Individual $70, Small-Group $55 per goalkeeper, Group $50 per goalkeeper. Each family books and pays only for their own goalkeeper. The Book a Session page always shows the current rates.",
+      answer: function () {
+        return pricesAnswer();
+      },
       chips: [{ label: "Programs & prices", href: "/book" }],
     },
     {
@@ -137,7 +138,6 @@
 
   var DEFAULT_FACTS = [
     "AB1 Goalkeeping is goalkeeper training by Alon Biger, a college goalkeeper, for youth goalkeepers in Tennessee. Most visitors are parents.",
-    "Programs: Individual ($70 per session, 1 goalkeeper), Small-Group ($55 per goalkeeper, 2-3 goalkeepers), Group ($50 per goalkeeper, 4-5 goalkeepers). The Book a Session page always shows current rates.",
     "Price is per goalkeeper. Each parent books and pays only for their own goalkeeper. Group sessions are shared with other families up to the program's maximum.",
     "Payment is collected after the training session via Venmo / Zelle. No online payment.",
     "Locations: Brentwood / Nashville during winter break, spring break and summer; Knoxville during the school year. The booking calendar automatically shows where Alon is on each date. Alon confirms the exact field after booking.",
@@ -159,6 +159,7 @@
     autoSendDelay: 800,
     silenceTimeout: 120000,
     phone: PHONE,
+    programs: null, // [{ slug, name, price (cents), min, max }] from the site's own data
     routes: DEFAULT_ROUTES,
     faq: DEFAULT_FAQ,
     siteFacts: DEFAULT_FACTS,
@@ -166,6 +167,62 @@
     ai: null,
     speech: null,
   };
+
+  /* Prices are never hardcoded: they come from cfg.programs (the site passes its
+   * live programs). Without them, answers point to the Book a Session page. */
+  function usd(cents) {
+    var d = Number(cents) / 100;
+    return "$" + (d % 1 === 0 ? String(d) : d.toFixed(2));
+  }
+  function sizeText(p) {
+    return p.max === 1 ? "1 goalkeeper" : p.min + "–" + p.max + " goalkeepers";
+  }
+  function programsList() {
+    return Array.isArray(cfg.programs) ? cfg.programs.filter(function (p) {
+      return p && p.name && p.price != null;
+    }) : [];
+  }
+  function pricesAnswer() {
+    var ps = programsList();
+    if (!ps.length) return "Prices are per goalkeeper, per session. The Book a Session page shows the current rates.";
+    return (
+      "Prices are per goalkeeper, per session: " +
+      ps.map(function (p) {
+        return p.name + " " + usd(p.price) + " (" + sizeText(p) + ")";
+      }).join(", ") +
+      ". Each family books and pays only for their own goalkeeper."
+    );
+  }
+  function answerOf(q) {
+    return typeof q.answer === "function" ? q.answer(cfg) : q.answer;
+  }
+  function factsText() {
+    var facts = cfg.siteFacts || DEFAULT_FACTS;
+    var ps = programsList();
+    if (!ps.length) return facts;
+    return facts + "\nPrograms (current rates, per goalkeeper per session): " + ps.map(function (p) {
+      return p.name + " " + usd(p.price) + ", " + sizeText(p);
+    }).join("; ") + ".";
+  }
+  function routesNow() {
+    var ps = programsList();
+    if (cfg.routes !== DEFAULT_ROUTES || !ps.length) return cfg.routes || [];
+    return cfg.routes.map(function (r) {
+      if (r.label !== "Book a session") return r;
+      return assign({}, r, {
+        children: ps
+          .filter(function (p) {
+            return p.slug;
+          })
+          .map(function (p) {
+            return { label: p.name, href: "/book?program=" + p.slug, fill: true, say: p.name + ": " + sizeText(p) + ", " + usd(p.price) + " per goalkeeper. Let's book it." };
+          })
+          .concat(r.children.filter(function (c) {
+            return !/program=/.test(c.href || "");
+          })),
+      });
+    });
+  }
 
   function clone(x) {
     if (Array.isArray(x)) return x.map(clone);
@@ -1089,7 +1146,7 @@
         if (r.href) out.push("- " + r.href + ": " + r.label);
         if (r.children) walk(r.children);
       });
-    })(cfg.routes);
+    })(routesNow());
     return out.join("\n");
   }
 
@@ -1155,7 +1212,7 @@
       "- Don't ask for personal details about the child. If the visitor shares some, don't repeat them back.",
       "- When a page would help, mention its link.",
       "",
-      cfg.siteFacts || DEFAULT_FACTS,
+      factsText(),
       "",
       "Pages:",
       sitePages(),
@@ -1615,7 +1672,7 @@
     var chips = [];
     if (hasForm) chips.push({ label: "Fill in this form", run: startFill, primary: true, aliases: ["fill the form", "fill in the form", "help me fill this"] });
     if (hasForm && S.ai) chips.push({ label: "Fill from a description", run: startDescribe });
-    (cfg.routes || []).forEach(function (r) {
+    routesNow().forEach(function (r) {
       chips.push({
         label: r.label,
         run: function () {
@@ -1628,7 +1685,7 @@
   }
 
   function findRoute(label, list) {
-    list = list || cfg.routes || [];
+    list = list || routesNow();
     for (var i = 0; i < list.length; i++) {
       if (norm(list[i].label) === norm(label)) return list[i];
       var c = list[i].children && findRoute(label, list[i].children);
@@ -2498,7 +2555,7 @@
       chips.push({
         label: q.label,
         run: function () {
-          say(q.answer);
+          say(answerOf(q));
           qaChips(faqChips(q));
         },
       });
@@ -2509,7 +2566,7 @@
 
   function offlineAnswer(text, opts) {
     var hit = matchFaq(text);
-    if (hit) say(hit.answer);
+    if (hit) say(answerOf(hit));
     else say("I don't have an answer for that here. Call or text Alon at " + (cfg.phone || PHONE) + ", or use the Contact page.");
     afterAnswer(opts, hit ? faqChips(hit) : [{ label: "Contact Alon", run: function () {
       var r = findRoute("Contact Alon");

@@ -43,6 +43,7 @@ window.siteAssistantConfig = {
   autoSendDelay: 800,           // …this many ms after the speaker pauses
   silenceTimeout: 120000,       // the mic stops after 2 minutes of silence
   phone: "(615) 767-3883",
+  programs: null,               // [{ slug, name, price (cents), min, max }] — the only source of prices
   routes: [...],                // menu tree, see below
   faq: [...],                   // offline answers, see below
   siteFacts: [...],             // short facts used in the browser-side prompt
@@ -63,6 +64,10 @@ The public API is `window.siteAssistant`:
 - `defaults`: `{ routes, faq, siteFacts }`
 - `buildPrompt(task, { messages, context })` returns `{ system, messages, content }`.
 - `parseJson(text)`, `normaliseEmail(text)`, `version`
+
+### Prices
+
+The widget never hardcodes a price. The site layout passes the live programs from the database as `programs`. The "Prices" answer, the browser-side prompt and the "Book a session" sub-menu are all built from them. Without `programs`, the assistant says prices are per goalkeeper and points to the Book a Session page.
 
 ### Menu tree
 
@@ -171,7 +176,7 @@ The mic button uses `SpeechRecognition` / `webkitSpeechRecognition` and is hidde
 
 **Speech adapter (`speech`)**: `{ start(): Promise<void>, stop(): Promise<void>, onPartial(fn({text})), onFinal(fn({text})), onState(fn({state, reason})) }`. When one is given, it replaces Web Speech and keeps the same hands-free and auto-send behaviour.
 
-**Important:** `next.config.ts` currently sends `Permissions-Policy: microphone=()`, which blocks the mic on our own pages. To use native voice on the site, change it to `microphone=(self)`. Until then, the mic shows the OS-dictation hint.
+`next.config.ts` sends `Permissions-Policy: microphone=(self)`, so the mic works on the site's own pages and stays blocked for embedded third-party frames.
 
 ## Privacy
 

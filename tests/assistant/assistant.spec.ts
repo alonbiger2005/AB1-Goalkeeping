@@ -467,6 +467,26 @@ test.describe("AI layer (mocked backend)", () => {
     expect(posted).toHaveLength(0);
   });
 
+  test("prices come only from the configured programs, never hardcoded", async ({ page }) => {
+    await mockBackend(page, false);
+    await page.goto("/");
+    await openAssistant(page);
+    await answer(page, "How much does it cost?");
+    await expect(lastQuestion(page)).toContainText("Book a Session page shows the current rates");
+    await expect(lastQuestion(page)).not.toContainText("$");
+    await page.evaluate(() =>
+      (window as any).siteAssistant.configure({ programs: [{ slug: "solo", name: "Solo", price: 8150, min: 1, max: 1 }, { slug: "trio", name: "Trio", price: 6000, min: 2, max: 3 }] }),
+    );
+    await answer(page, "How much does it cost?");
+    await expect(lastQuestion(page)).toContainText("Solo $81.50 (1 goalkeeper), Trio $60 (2–3 goalkeepers)");
+    const prompt = await page.evaluate(() => (window as any).siteAssistant.buildPrompt("qa", { messages: [{ role: "user", content: "hi" }] }).system);
+    expect(prompt).toContain("Solo $81.50");
+    await chip(page, "Main menu").click();
+    await chip(page, "Book a session").click();
+    await expect(chip(page, "Solo")).toBeVisible();
+    await expect(chip(page, "Trio")).toBeVisible();
+  });
+
   test("free-form questions go to the backend with page context only", async ({ page }) => {
     const posted = await mockBackend(page, true, (body, route) => route.fulfill({ json: { text: "There's a parking lot next to most fields." } }));
     await page.goto("/");

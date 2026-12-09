@@ -413,6 +413,10 @@ test.describe.serial("coach + parent journey", () => {
     await page.goto("/book?program=individual");
     await page.locator("#asBtn").click();
     await expect(page.locator("#asPanel")).toBeVisible();
+    // Prices come from the database (the layout passes the live programs).
+    await say("how much is a session?");
+    await expect(last()).toContainText("Individual Training $70 (1 goalkeeper)");
+    await chip("Main menu").click();
     await chip("Fill in this form").click();
     // Step 1: the program is already chosen → continue.
     await chip("Continue").click();
