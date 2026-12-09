@@ -70,9 +70,17 @@ test.describe("public pages", () => {
     await expect(panel.getByRole("img", { name: /catching a high ball/ })).toBeVisible();
     await expect(panel.getByRole("link", { name: "Williamson Herald", exact: true })).toHaveAttribute("href", /williamsonherald\.com/);
     await page.getByRole("tab", { name: /Dream FC/ }).click();
-    await expect(panel.getByRole("img", { name: /white Dream FC goalkeeper jersey/ })).toBeVisible();
+    await expect(panel.getByRole("img", { name: /pulling on his gloves in a white Dream FC/ })).toBeVisible();
+    await expect(panel.getByRole("img", { name: /Dream FC starting lineup/ })).toBeVisible();
+    await expect(panel.getByRole("img", { name: "Dream FC logo" })).toBeVisible();
     await page.getByRole("tab", { name: /Tennessee Soccer Club/ }).click();
-    await expect(panel.getByRole("img", { name: /yellow No\. 1/ })).toBeVisible();
+    await expect(panel.getByRole("img", { name: /in Tennessee Soccer Club's yellow No\. 1 goalkeeper kit/ })).toBeVisible();
+    await expect(panel.getByRole("img", { name: /diving full stretch/ })).toBeVisible();
+    await page.getByRole("tab", { name: /Youth Soccer/ }).click();
+    await expect(panel.getByRole("img", { name: /2020–21 youth league \(Sharon\) champions plate/ })).toBeVisible();
+    await expect(panel.getByRole("img", { name: "Youth Soccer — Israel logo" })).toBeVisible();
+    await page.getByRole("tab", { name: /Ravenwood/ }).click();
+    await expect(panel.getByRole("img", { name: /state runner-up trophy/ })).toBeVisible();
     // Removed at the founder's request; team graphic still awaiting approval stays hidden
     await expect(page.getByRole("tab", { name: /International Tour/ })).toHaveCount(0);
     await page.getByRole("tab", { name: /Maryville College/ }).click();

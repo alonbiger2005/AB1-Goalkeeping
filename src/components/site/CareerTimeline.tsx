@@ -341,11 +341,12 @@ export function CareerTimeline({ entries }: { entries: Entry[] }) {
                 {entry.media.some((m) => m.kind === "image" && m.url) && (
                   <div>
                     <h3 className="eyebrow mb-4">Photos</h3>
-                    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {/* Columns, not a cropped grid: every photo shows in full (wide team photos keep everyone in frame). */}
+                    <ul className="columns-2 gap-3 sm:columns-3">
                       {entry.media
                         .filter((m) => m.kind === "image" && m.url)
                         .map((m) => (
-                          <li key={m.id}>
+                          <li key={m.id} className="mb-3 break-inside-avoid">
                             <button
                               type="button"
                               onClick={() =>
@@ -363,7 +364,7 @@ export function CareerTimeline({ entries }: { entries: Entry[] }) {
                                 src={m.url!}
                                 alt={m.alt || m.title}
                                 loading="lazy"
-                                className="aspect-[4/5] w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                                className="block h-auto w-full transition-transform duration-500 group-hover:scale-105"
                               />
                             </button>
                           </li>

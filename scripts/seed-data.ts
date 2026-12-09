@@ -49,6 +49,7 @@ type CareerSeed = {
 export const CAREER: CareerSeed[] = [
   {
     organization: "Youth Soccer — Israel",
+    logoUrl: "/media/logos/youth-soccer-israel.webp",
     team: "SC Kadima Zoran",
     periodLabel: "Youth career",
     endYear: 2022,

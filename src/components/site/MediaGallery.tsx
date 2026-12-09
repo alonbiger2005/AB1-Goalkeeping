@@ -40,7 +40,7 @@ export function MediaGallery({ items, labels }: { items: Item[]; labels: Record<
             ) : m.url ? (
               <button type="button" onClick={() => setOpen(m)} className="stretched-link block w-full overflow-hidden" aria-label={`Open image: ${m.title}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={m.url} alt={m.alt || m.title} loading="lazy" className="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover/card:scale-105" />
+                <img src={m.url} alt={m.alt || m.title} loading="lazy" className="aspect-[4/3] w-full object-cover object-[50%_25%] transition-transform duration-500 group-hover/card:scale-105" />
               </button>
             ) : null}
             <div className="p-4">
