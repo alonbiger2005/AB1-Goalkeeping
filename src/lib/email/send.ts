@@ -2,6 +2,7 @@ import "server-only";
 import { asc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { getSetting } from "@/lib/settings";
+import { gmailSender, sendViaGmail } from "@/lib/google/gmail";
 
 export type OutgoingEmail = {
   to: string;
@@ -15,24 +16,46 @@ export type OutgoingEmail = {
 
 export type SendResult = { status: "sent" | "failed" | "skipped_no_provider"; id?: string; error?: string };
 
-export function emailConfigured(): boolean {
+function resendConfigured(): boolean {
   return Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
 }
 
+/** How emails go out: the coach's own Gmail (via the Google connection), Resend, or not at all. */
+export async function emailProvider(): Promise<{ kind: "gmail"; from: string } | { kind: "resend"; from: string } | null> {
+  const gmail = await gmailSender();
+  if (gmail) return { kind: "gmail", from: gmail };
+  if (resendConfigured()) return { kind: "resend", from: process.env.EMAIL_FROM! };
+  return null;
+}
+
+export async function emailConfigured(): Promise<boolean> {
+  return (await emailProvider()) !== null;
+}
+
 /**
- * Sends through Resend's REST API when configured. Never spoofs the founder's
- * personal address as the sender: EMAIL_FROM must be on a domain verified in
- * Resend; the founder's address is used as Reply-To. Every attempt is logged
- * in `email_log` and visible in the admin dashboard.
+ * Sends from the coach's own Gmail when the Google connection allows it (the
+ * message really comes from their address, sent by Gmail itself); otherwise
+ * through Resend from a verified domain. Every attempt is logged in
+ * `email_log` and visible in the admin dashboard.
  */
 export async function sendEmail(msg: OutgoingEmail): Promise<SendResult> {
   let result: SendResult;
+  const provider = msg.to ? await emailProvider() : null;
   if (!msg.to) {
     result = { status: "failed", error: "No recipient address configured" };
-  } else if (!emailConfigured()) {
-    result = { status: "skipped_no_provider", error: "Email provider not configured (RESEND_API_KEY / EMAIL_FROM)" };
-  } else {
+  } else if (provider?.kind === "gmail") {
+    try {
+      const fromName = (await getSetting("profile")).name || "AB1 Goalkeeping";
+      const sent = await sendViaGmail({ fromName, to: msg.to, subject: msg.subject, text: msg.text, html: msg.html, replyTo: msg.replyTo });
+      result = { status: "sent", id: `gmail:${sent.id}` };
+    } catch (e) {
+      // Gmail refused (e.g. permission removed): fall back to Resend when it is set up.
+      result = resendConfigured() ? await sendViaResend(msg) : { status: "failed", error: `Gmail: ${e instanceof Error ? e.message : String(e)}` };
+    }
+  } else if (provider?.kind === "resend") {
     result = await sendViaResend(msg);
+  } else {
+    result = { status: "skipped_no_provider", error: "Email not set up: connect Google (Gmail) in Admin → Calendar, or configure Resend" };
   }
   try {
     await db()

@@ -68,6 +68,7 @@ beforeAll(async () => {
     GOOGLE_TOKEN_URL: `${mock.url}/token`,
     GOOGLE_REVOKE_URL: `${mock.url}/revoke`,
     GOOGLE_CALENDAR_API_BASE: `${mock.url}/calendar/v3`,
+    GOOGLE_GMAIL_API_BASE: `${mock.url}/gmail/v1`,
     RESEND_API_KEY: "re_test_key",
     RESEND_API_BASE: mock.url,
     EMAIL_FROM: "AB1 Goalkeeping <bookings@ab1.test>",
@@ -549,5 +550,54 @@ describe("Participation waiver", () => {
     await settings.setSetting("policies", { waiverEnabled: false });
     const b2 = await svc.createBookingRequest(baseRequest({ startAt: at("17:00", CHI, day) }));
     expect(b2.waiverAcceptedAt).toBeNull();
+  });
+});
+
+describe("Emails from the coach's own Gmail", () => {
+  const day = DateTime.fromISO(targetDate).plus({ days: 11 }).toISODate()!;
+  const reconnect = async () => {
+    const r = await fetch(cal.buildAuthUrl("state-gmail"), { redirect: "manual" });
+    await cal.completeOAuth(new URL(r.headers.get("location")!).searchParams.get("code")!);
+  };
+
+  it("asks Google for send-only Gmail permission alongside Calendar", () => {
+    const scopes = new URL(cal.buildAuthUrl("s")).searchParams.get("scope")!.split(" ");
+    expect(scopes).toContain("https://www.googleapis.com/auth/gmail.send");
+    expect(scopes.some((x) => /gmail\.(readonly|modify)|mail\.google\.com/.test(x))).toBe(false);
+  });
+
+  it("when Gmail sending is allowed, booking emails go out from the coach's Gmail (not Resend)", async () => {
+    mock.state.gmailScope = true;
+    await reconnect();
+    const mail = await import("@/lib/email/send");
+    expect(await mail.emailProvider()).toEqual({ kind: "gmail", from: "coach@example.com" });
+    const resendBefore = mock.state.emails.length;
+    const gmailBefore = mock.state.gmail.length;
+    const b = await svc.createBookingRequest(baseRequest({ guardianName: "Dana Cohen", startAt: at("15:00", CHI, day) }));
+    expect(b.status).toBe("confirmed");
+    expect(mock.state.emails.length).toBe(resendBefore);
+    const sent = mock.state.gmail.slice(gmailBefore);
+    expect(sent).toHaveLength(2);
+    for (const m of sent) expect(m.from).toBe("Alon Biger <coach@example.com>");
+    const coach = sent.find((m) => m.to === "coach@example.com")!;
+    expect(coach.subject).toMatch(/^New booking: Dana Cohen — Individual Training/); // non-ASCII dash survives encoding
+    expect(coach.text).toMatch(/^Alon, Dana Cohen booked Individual Training/);
+    const parent = sent.find((m) => m.subject.startsWith("Confirmed:"))!;
+    expect(parent.to).toMatch(/^parent/);
+    expect(parent.text).toContain("https://calendar.google.com/calendar/render?action=TEMPLATE");
+    expect(parent.html).toContain("Venmo / Zelle");
+    const log = await dbm.db().select().from(dbm.schema.emailLog).where(eq(dbm.schema.emailLog.bookingId, b.id));
+    expect(log.every((r) => r.status === "sent" && r.providerId?.startsWith("gmail:"))).toBe(true);
+  });
+
+  it("falls back to Resend when Gmail permission was not granted", async () => {
+    mock.state.gmailScope = false;
+    await reconnect();
+    const mail = await import("@/lib/email/send");
+    expect((await mail.emailProvider())?.kind).toBe("resend");
+    const before = mock.state.gmail.length;
+    const r = await mail.sendEmail({ to: "someone@example.com", subject: "Test", html: "<p>x</p>", text: "x", template: "test" });
+    expect(r.status).toBe("sent");
+    expect(mock.state.gmail.length).toBe(before);
   });
 });

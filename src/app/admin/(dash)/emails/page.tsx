@@ -1,21 +1,24 @@
 import { desc } from "drizzle-orm";
 import { Badge, Empty, PageTitle } from "@/components/admin/primitives";
 import { db, schema } from "@/db";
-import { emailConfigured } from "@/lib/email/send";
+import { emailProvider } from "@/lib/email/send";
 import { formatInZone } from "@/lib/scheduling/availability";
 
 export const metadata = { title: "Email log" };
 
 export default async function EmailsPage() {
   const rows = await db().select().from(schema.emailLog).orderBy(desc(schema.emailLog.createdAt)).limit(200);
+  const provider = await emailProvider();
   return (
     <>
       <PageTitle
         title="Email log"
         description={
-          emailConfigured()
-            ? "Email delivery is configured (Resend). Every notification attempt is listed below."
-            : "Email delivery is NOT configured yet — notifications are recorded here as “skipped no provider” and are not delivered. See docs/EMAIL_SETUP.md."
+          provider?.kind === "gmail"
+            ? `Emails are sent from your Gmail (${provider.from}) and appear in its Sent folder. Every notification attempt is listed below.`
+            : provider
+              ? `Emails are sent through Resend (${provider.from}). Every notification attempt is listed below.`
+              : "Email delivery is NOT set up yet — notifications are recorded here as “skipped no provider” and are not delivered. Connect Google in Calendar (it also sends email from your Gmail)."
         }
       />
       {rows.length === 0 ? (

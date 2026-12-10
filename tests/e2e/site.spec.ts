@@ -356,7 +356,7 @@ test.describe.serial("coach + parent journey", () => {
 
     // Google Calendar OAuth through the real routes (mock consent screen redirects back)
     await page.goto("/admin/calendar");
-    await page.getByRole("link", { name: "Connect Google Calendar" }).click();
+    await page.getByRole("link", { name: "Connect Google (Calendar + Gmail)" }).click();
     await expect(page).toHaveURL(/\/admin\/calendar\?connected=1/);
     await expect(page.getByText("Google Calendar connected.")).toBeVisible();
     await expect(page.getByText("coach@example.com").first()).toBeVisible();

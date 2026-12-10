@@ -9,6 +9,8 @@ import { siteUrl } from "@/lib/request";
 /* Configuration                                                        */
 /* ------------------------------------------------------------------ */
 
+export const GMAIL_SEND_SCOPE = "https://www.googleapis.com/auth/gmail.send";
+
 export const GOOGLE_SCOPES = [
   "openid",
   "email",
@@ -17,7 +19,12 @@ export const GOOGLE_SCOPES = [
   // FreeBusy + list calendars for selection. Event titles of private events
   // are never sent to the browser.
   "https://www.googleapis.com/auth/calendar.readonly",
+  // Send booking emails from the coach's own Gmail address (send only; the site cannot read mail).
+  GMAIL_SEND_SCOPE,
 ];
+
+/** Scopes the site can't work without; Gmail sending is optional (Resend can be used instead). */
+const REQUIRED_SCOPES = ["https://www.googleapis.com/auth/calendar.events", "https://www.googleapis.com/auth/calendar.readonly"];
 
 const endpoints = () => ({
   authorize: process.env.GOOGLE_OAUTH_AUTHORIZE_URL ?? "https://accounts.google.com/o/oauth2/v2/auth",
@@ -117,7 +124,7 @@ export async function completeOAuth(code: string): Promise<CalendarConnection> {
     throw new Error("Google did not return a refresh token. Remove the app's access at myaccount.google.com/permissions and connect again.");
   }
   const granted = (t.scope ?? "").split(" ");
-  const missing = GOOGLE_SCOPES.filter((s) => s.startsWith("https://") && !granted.includes(s));
+  const missing = REQUIRED_SCOPES.filter((s) => !granted.includes(s));
   if (t.scope && missing.length) {
     throw new Error(`Calendar permissions were not granted (${missing.join(", ")}). Please connect again and allow calendar access.`);
   }
@@ -167,7 +174,7 @@ async function markError(id: string, e: unknown, status?: string) {
     .where(eq(schema.calendarConnections.id, id));
 }
 
-async function getAccessToken(conn: CalendarConnection, forceRefresh = false): Promise<string> {
+export async function getAccessToken(conn: CalendarConnection, forceRefresh = false): Promise<string> {
   if (!forceRefresh && conn.accessTokenEnc && conn.accessTokenExpiresAt && conn.accessTokenExpiresAt.getTime() > Date.now()) {
     return decryptSecret(conn.accessTokenEnc);
   }
@@ -246,6 +253,7 @@ export async function calendarStatus() {
     lastSyncAt: conn?.lastSyncAt ?? null,
     lastError: conn?.lastError ?? null,
     watchExpiresAt: conn?.channelExpiresAt ?? null,
+    gmailSending: Boolean(conn && (conn.scopes ?? "").split(" ").includes(GMAIL_SEND_SCOPE)),
   };
 }
 

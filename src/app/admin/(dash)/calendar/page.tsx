@@ -21,7 +21,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const fmt = (d: Date | null) => (d ? formatInZone(d, "America/Chicago", "LLL d, yyyy h:mm a ZZZZ") : "—");
   return (
     <>
-      <PageTitle title="Google Calendar" description="Bookings are checked against your Google Calendar and confirmed sessions are added to it automatically. Event details are never shown publicly." />
+      <PageTitle title="Google Calendar & Gmail" description="Bookings are checked against your Google Calendar and confirmed sessions are added to it automatically. Booking emails are sent from your own Gmail. Event details are never shown publicly." />
       {sp.connected && <p className="mb-4 rounded-md bg-ok/15 px-4 py-3 text-ok">Google Calendar connected.</p>}
       {sp.error && (
         <p role="alert" className="mb-4 rounded-md bg-danger/15 px-4 py-3 text-danger">
@@ -41,6 +41,8 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
             <dd>{st.calendarSummary ?? st.calendarId ?? "—"}</dd>
             <dt className="text-mute">Last successful sync</dt>
             <dd>{fmt(st.lastSyncAt)}</dd>
+            <dt className="text-mute">Booking emails</dt>
+            <dd>{st.gmailSending ? `Sent from ${st.accountEmail}` : st.status === "not_connected" || st.status === "not_configured" ? "Connect to send from your Gmail" : "Reconnect and allow “Send email on your behalf” to send from your Gmail"}</dd>
             <dt className="text-mute">Change notifications</dt>
             <dd>{st.watchExpiresAt ? `Active until ${fmt(st.watchExpiresAt)}` : "Not active (scheduled reconciliation only)"}</dd>
           </dl>
@@ -48,7 +50,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
           <div className="mt-6 flex flex-wrap gap-3">
             {st.configured ? (
               <a href="/api/google/oauth/start" className="inline-flex min-h-10 items-center rounded-md bg-volt px-4 text-sm font-semibold text-ink hover:bg-white">
-                {st.status === "not_connected" ? "Connect Google Calendar" : "Reconnect Google Calendar"}
+                {st.status === "not_connected" ? "Connect Google (Calendar + Gmail)" : "Reconnect Google (Calendar + Gmail)"}
               </a>
             ) : (
               <p className="text-sm text-warn">Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to the server environment to enable the connection. See docs/GOOGLE_CALENDAR_SETUP.md.</p>

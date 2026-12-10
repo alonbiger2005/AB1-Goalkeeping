@@ -32,10 +32,13 @@ export type MockState = {
   calls: { method: string; path: string }[];
   emails: { to: string[]; subject: string; html: string; text: string; from: string; reply_to?: string }[];
   account: string;
+  /** When true, the OAuth grant includes gmail.send (the coach allowed sending email). */
+  gmailScope: boolean;
+  gmail: { raw: string; from: string; to: string; subject: string; replyTo?: string; text: string; html: string }[];
 };
 
 export function createState(account = "coach@example.com"): MockState {
-  return { events: new Map(), validAccess: new Set(), refreshTokens: new Set(), revoked: false, failures: [], channels: new Map(), calls: [], emails: [], account };
+  return { events: new Map(), validAccess: new Set(), refreshTokens: new Set(), revoked: false, failures: [], channels: new Map(), calls: [], emails: [], account, gmailScope: false, gmail: [] };
 }
 
 function idToken(email: string) {
@@ -71,11 +74,11 @@ export function startGoogleMock(port = 0, state = createState()): Promise<{ serv
 
     // ---- control API ----
     if (path === "/__control/reset") {
-      Object.assign(state, createState(state.account));
+      Object.assign(state, createState(state.account), { gmailScope: state.gmailScope });
       return send(200, { ok: true });
     }
     if (path === "/__control/state") {
-      return send(200, { events: [...state.events.values()], channels: [...state.channels.entries()], emails: state.emails, calls: state.calls, revoked: state.revoked });
+      return send(200, { events: [...state.events.values()], channels: [...state.channels.entries()], emails: state.emails, gmail: state.gmail, calls: state.calls, revoked: state.revoked });
     }
     if (path === "/__control/fail" && req.method === "POST") {
       state.failures.push(JSON.parse(await body(req)));
@@ -106,6 +109,32 @@ export function startGoogleMock(port = 0, state = createState()): Promise<{ serv
       return send(200, ev);
     }
 
+    if (path === "/__control/gmail-scope" && req.method === "POST") {
+      state.gmailScope = Boolean(JSON.parse(await body(req)).enabled);
+      return send(200, { ok: true });
+    }
+
+    // ---- Gmail (send only) ----
+    if (path === "/gmail/v1/users/me/messages/send" && req.method === "POST") {
+      const token = (req.headers.authorization ?? "").replace(/^Bearer /, "");
+      if (!state.validAccess.has(token)) return send(401, { error: { code: 401, message: "Invalid Credentials" } });
+      if (!state.gmailScope) return send(403, { error: { code: 403, message: "Request had insufficient authentication scopes." } });
+      const raw = Buffer.from(JSON.parse(await body(req)).raw, "base64url").toString("utf8");
+      const [head, ...rest] = raw.split("\r\n\r\n");
+      const h = (name: string) => {
+        const m = new RegExp(`^${name}: (.*)$`, "mi").exec(head);
+        if (!m) return undefined;
+        return m[1].replace(/=\?UTF-8\?B\?([^?]+)\?=/g, (_, b64) => Buffer.from(b64, "base64").toString("utf8"));
+      };
+      const parts = rest.join("\r\n\r\n").split(/--ab1_[0-9a-f]+/);
+      const decodePart = (ct: string) => {
+        const part = parts.find((x) => x.includes(`Content-Type: ${ct}`));
+        return part ? Buffer.from(part.split("\r\n\r\n")[1].replace(/\s+/g, ""), "base64").toString("utf8") : "";
+      };
+      state.gmail.push({ raw, from: h("From") ?? "", to: h("To") ?? "", subject: h("Subject") ?? "", replyTo: h("Reply-To"), text: decodePart("text/plain"), html: decodePart("text/html") });
+      return send(200, { id: `gm_${state.gmail.length}`, threadId: `th_${state.gmail.length}`, labelIds: ["SENT"] });
+    }
+
     // ---- Resend ----
     if (path === "/emails" && req.method === "POST") {
       if (req.headers.authorization !== "Bearer re_test_key") return send(401, { message: "bad key" });
@@ -132,7 +161,8 @@ export function startGoogleMock(port = 0, state = createState()): Promise<{ serv
         const refresh = `rt_${randomUUID()}`;
         state.validAccess.add(access);
         state.refreshTokens.add(refresh);
-        return send(200, { access_token: access, refresh_token: refresh, expires_in: 3599, scope: SCOPE, token_type: "Bearer", id_token: idToken(state.account) });
+        const scope = state.gmailScope ? `${SCOPE} https://www.googleapis.com/auth/gmail.send` : SCOPE;
+        return send(200, { access_token: access, refresh_token: refresh, expires_in: 3599, scope, token_type: "Bearer", id_token: idToken(state.account) });
       }
       if (p.get("grant_type") === "refresh_token") {
         if (state.revoked || !state.refreshTokens.has(p.get("refresh_token")!)) return send(400, { error: "invalid_grant", error_description: "Token has been expired or revoked." });

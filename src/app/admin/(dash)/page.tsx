@@ -35,7 +35,7 @@ export default async function Overview() {
   const checklist = [
     { done: cal.configured, label: "Google OAuth credentials configured on the server", href: "/admin/calendar" },
     { done: cal.connected, label: "Google Calendar connected", href: "/admin/calendar" },
-    { done: emailConfigured(), label: "Email delivery configured (Resend + verified domain)", href: "/admin/emails" },
+    { done: await emailConfigured(), label: "Email delivery set up (your Gmail via Google, or Resend)", href: "/admin/emails" },
     { done: Boolean(profile.email), label: "Public contact email set", href: "/admin/content" },
     { done: Boolean(booking.sessionDurationMinutes), label: "Session length set", href: "/admin/availability" },
     { done: rules[0].n > 0, label: "Weekly training hours set", href: "/admin/availability" },
